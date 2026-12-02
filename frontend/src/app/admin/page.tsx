@@ -331,6 +331,7 @@ export default function AdminPortalPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+  const [quickUploadTrigger, setQuickUploadTrigger] = useState<number>(0);
   const [, setMaterialSubTab] = useState<"all" | "books" | "notes">("all");
   const [subFilterTab, setSubFilterTab] = useState<"all" | "active" | "expiring_soon" | "revoked">("all");
   const [studentSearchQuery, setStudentSearchQuery] = useState("");
@@ -1068,7 +1069,20 @@ export default function AdminPortalPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("books_and_notes");
+                setQuickUploadTrigger((n) => n + 1);
+              }}
+              className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold shadow-xs transition-all cursor-pointer min-h-[38px]"
+              title="Upload PDF Study Material from Phone or Computer"
+            >
+              <UploadCloud className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Upload PDF</span>
+              <span className="sm:hidden">Upload</span>
+            </button>
             <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
               isAtlasConnected
                 ? "bg-emerald-50 text-emerald-800 border-emerald-300"
@@ -2445,6 +2459,7 @@ export default function AdminPortalPage() {
             <AdminCoursesContentTab
               adminFetch={adminFetch}
               showToast={showToast}
+              autoOpenUploadSignal={quickUploadTrigger}
               onPreviewPdf={(item) =>
                 setPreviewPdfModal({
                   open: true,

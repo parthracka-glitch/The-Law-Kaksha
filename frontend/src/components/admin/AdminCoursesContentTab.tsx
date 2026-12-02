@@ -80,13 +80,14 @@ interface Props {
   adminFetch: (url: string, init?: RequestInit) => Promise<Response>;
   showToast: (msg: string) => void;
   onPreviewPdf?: (item: { title: string; pdfUrl: string; isSample?: boolean }) => void;
+  autoOpenUploadSignal?: number;
 }
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf }: Props) {
+export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, autoOpenUploadSignal }: Props) {
   const [isMounted, setIsMounted] = useState<boolean>(false);
   useEffect(() => {
     setIsMounted(true);
@@ -1038,6 +1039,20 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf }: 
       await loadModalActs(chosenCourse, actId || selectedActId, unitId || selectedUnitId);
     }
   };
+
+  // Auto-open simplified upload modal when triggered from Admin global header
+  const lastUploadSignalRef = useRef<number>(0);
+  useEffect(() => {
+    if (
+      autoOpenUploadSignal &&
+      autoOpenUploadSignal > 0 &&
+      autoOpenUploadSignal !== lastUploadSignalRef.current &&
+      courses.length > 0
+    ) {
+      lastUploadSignalRef.current = autoOpenUploadSignal;
+      void handleOpenSimplifiedUpload(selectedCourseId || courses[0]?.id, selectedActId, selectedUnitId);
+    }
+  });
 
   const handleCourseChangeInModal = async (newCourseId: string) => {
     setTargetCourseId(newCourseId);
@@ -3113,7 +3128,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf }: 
                 <input
                   type="file"
                   ref={simplifiedFileInputRef}
-                  accept="application/pdf"
+                  accept="application/pdf,.pdf"
                   onChange={handleSimplifiedPdfSelected}
                   className="hidden"
                 />
@@ -3246,7 +3261,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf }: 
                         value={pdfSamplePages}
                         onChange={(e) => setPdfSamplePages(e.target.value)}
                         placeholder="1-5"
-                        className="w-16 p-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono text-xs focus:outline-none focus:border-emerald-500"
+                        className="w-16 p-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono text-base sm:text-xs focus:outline-none focus:border-emerald-500"
                       />
                     </div>
                   )}
