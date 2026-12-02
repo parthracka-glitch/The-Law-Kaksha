@@ -188,16 +188,18 @@ async function seedMongo() {
     }
     console.log("[MongoDB Atlas Seeder] Courses synchronized (admin pricing preserved).");
 
-    // 2. Acts & Units for CA Foundation Paper 2
+    // 2. Acts & Units for CA Foundation Paper 2 (preserve admin availability/title edits)
     for (const act of CA_FOUNDATION_ACTS) {
       await Act.findOneAndUpdate(
         { id: act.id },
         {
-          $set: {
+          $setOnInsert: {
             id: act.id,
             courseId: act.courseId,
             title: act.title,
             availability: act.availability,
+            isComingSoon: act.availability === "coming_soon",
+            status: act.availability === "coming_soon" ? "Coming Soon" : "Live",
             order: act.order,
           },
         },
@@ -208,7 +210,7 @@ async function seedMongo() {
         await Unit.findOneAndUpdate(
           { id: unit.id },
           {
-            $set: {
+            $setOnInsert: {
               id: unit.id,
               actId: act.id,
               title: unit.title,

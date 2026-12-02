@@ -1367,7 +1367,6 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf }: 
         samplePagesRange: pdfSamplePages || "1-5",
         isPublished: pdfIsPublished,
         description: pdfDescription.trim(),
-        order: 1,
       };
 
       const res = await adminFetchRef.current("/api/admin/content-items", {

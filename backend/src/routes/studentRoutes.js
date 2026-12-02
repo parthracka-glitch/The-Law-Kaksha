@@ -1153,6 +1153,59 @@ router.get("/check-enrollment", async (req, res) => {
 });
 
 /**
+ * Deduplicate acts with identical normalized titles, merging units/items and preferring live status.
+ */
+function deduplicateAndSortActs(acts) {
+  const actsMap = new Map();
+  for (const act of acts) {
+    const normTitle = (act.title || "").trim().toLowerCase();
+    const existing = actsMap.get(normTitle);
+    if (!existing) {
+      actsMap.set(normTitle, { ...act, units: [...(act.units || [])] });
+      continue;
+    }
+
+    // Merge units from duplicate act records so no uploaded content is lost
+    const unitMap = new Map();
+    for (const u of [...(existing.units || []), ...(act.units || [])]) {
+      const uKey = (u.title || u.id || "").trim().toLowerCase();
+      const prevU = unitMap.get(uKey);
+      if (!prevU) {
+        unitMap.set(uKey, { ...u, contentItems: [...(u.contentItems || [])] });
+      } else {
+        const seenItemIds = new Set(prevU.contentItems.map((ci) => ci.id));
+        for (const ci of u.contentItems || []) {
+          if (!seenItemIds.has(ci.id)) {
+            prevU.contentItems.push(ci);
+            seenItemIds.add(ci.id);
+          }
+        }
+      }
+    }
+    const mergedUnits = Array.from(unitMap.values()).sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    // Prefer live status if either record is live
+    const isEitherLive =
+      existing.availability === "live" ||
+      act.availability === "live" ||
+      !existing.isComingSoon ||
+      !act.isComingSoon;
+
+    const preferred =
+      act.availability === "live" && existing.availability !== "live" ? act : existing;
+
+    actsMap.set(normTitle, {
+      ...preferred,
+      isComingSoon: !isEitherLive,
+      availability: isEitherLive ? "live" : "coming_soon",
+      status: isEitherLive ? "Live" : "Coming Soon",
+      units: mergedUnits,
+    });
+  }
+  return Array.from(actsMap.values()).sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+
+/**
  * GET /api/student/my-courses
  * Returns the student's enrolled courses with hierarchical Course -> Act -> Unit -> ContentItem.
  * Coming-soon acts are flagged with isComingSoon: true so they can be badged and locked in the UI.
@@ -1428,16 +1481,8 @@ router.get("/my-courses", requireAuth, async (req, res) => {
               };
             });
 
-          // Deduplicate acts by normalized title so duplicate IDs don't cause twin modules
-          const actsMap = new Map();
-          acts.forEach((act) => {
-            const normTitle = (act.title || "").trim().toLowerCase();
-            const existing = actsMap.get(normTitle);
-            if (!existing || (act.units?.length || 0) > (existing.units?.length || 0)) {
-              actsMap.set(normTitle, act);
-            }
-          });
-          const dedupedActs = Array.from(actsMap.values()).sort((a, b) => (a.order || 0) - (b.order || 0));
+          // Deduplicate acts by normalized title, merging units and preferring live status
+          const dedupedActs = deduplicateAndSortActs(acts);
 
           return {
             id: course.id,
@@ -1631,7 +1676,7 @@ router.get("/my-courses", requireAuth, async (req, res) => {
           price: course.price,
           accessDays: course.accessDays,
           isEnrolled,
-          acts,
+          acts: deduplicateAndSortActs(acts),
         };
       })
       .sort((a, b) => {

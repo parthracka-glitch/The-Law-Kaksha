@@ -2718,6 +2718,37 @@ router.put("/admin/acts/:id", async (req, res) => {
       const updated = await Act.findOneAndUpdate({ id }, updates, { new: true });
       Database.table("acts").update(id, updates);
       if (!updated) return res.status(404).json({ success: false, message: "Act not found." });
+
+      // Keep any duplicate Act records with the same normalized title & courseId in sync
+      if (updates.availability !== undefined && updated.title) {
+        try {
+          const sameCourseActs = await Act.find({ courseId: updated.courseId }).lean();
+          const normTitle = updated.title.trim().toLowerCase();
+          const dupIds = sameCourseActs
+            .filter((a) => a.id !== updated.id && (a.title || "").trim().toLowerCase() === normTitle)
+            .map((a) => a.id);
+          if (dupIds.length > 0) {
+            await Act.updateMany(
+              { id: { $in: dupIds } },
+              {
+                $set: {
+                  availability: updates.availability,
+                  isComingSoon: updates.isComingSoon,
+                  status: updates.status,
+                },
+              }
+            );
+            dupIds.forEach((dId) =>
+              Database.table("acts").update(dId, {
+                availability: updates.availability,
+                isComingSoon: updates.isComingSoon,
+                status: updates.status,
+              })
+            );
+          }
+        } catch (_) {}
+      }
+
       return res.status(200).json({ success: true, source: "mongodb_atlas", act: updated });
     }
 
@@ -2966,6 +2997,17 @@ router.post("/admin/content-items", async (req, res) => {
       } catch (_) {}
     }
 
+    let resolvedOrder = Number(order);
+    if (!order || Number.isNaN(resolvedOrder) || resolvedOrder < 1) {
+      if (isConnected()) {
+        const count = await ContentItem.countDocuments({ unitId });
+        resolvedOrder = count + 1;
+      } else {
+        const existing = Database.table("content_items").find((i) => i.unitId === unitId);
+        resolvedOrder = existing.length + 1;
+      }
+    }
+
     const payload = {
       id: req.body.id || `item-${Date.now()}`,
       unitId,
@@ -2979,7 +3021,7 @@ router.post("/admin/content-items", async (req, res) => {
       samplePagesRange: `${fromP}-${toP}`,
       isPublished: isPublished !== false,
       description: description || "",
-      order: Number(order) || 1,
+      order: resolvedOrder,
       fileName: fileName || "",
       fileSize: Number(fileSize) || 0,
       cloudinaryPublicId: cloudinaryPublicId || "",

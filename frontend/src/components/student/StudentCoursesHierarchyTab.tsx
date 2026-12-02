@@ -455,11 +455,31 @@ export function StudentCoursesHierarchyTab({
         return { label: "Infographic", bg: "bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]", icon: Sparkles };
       case "practice":
         return { label: "Practice Qs", bg: "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]", icon: HelpCircle };
+      case "case_study":
+        return { label: "Case Study", bg: "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]", icon: Scale };
       case "pyq":
         return { label: "Past Exam PYQ", bg: "bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]", icon: Award };
       default:
         return { label: "Study Notes", bg: "bg-[#EFF6FF] text-[#005A9C] border-[#DBEAFE]", icon: FileText };
     }
+  };
+
+  // Single source of truth for classifying content items into segregated buckets
+  const classifyContentCategory = (ci: HierarchicalContentItem): "ldr" | "practice" | "infographic" | "notes" => {
+    const type = (ci.contentType || "").toLowerCase().trim();
+    if (type === "ldr" || type === "flowchart") return "ldr";
+    if (type === "practice" || type === "pyq" || type === "case_study") return "practice";
+    if (type === "infographic" || type === "revision") return "infographic";
+    if (type === "notes") return "notes";
+
+    // Only infer from title when contentType is missing/unrecognized
+    const title = (ci.title || "").toLowerCase();
+    if (title.includes("ldr") || title.includes("flowchart")) return "ldr";
+    if (title.includes("practice") || title.includes("question bank") || title.includes("case study") || title.includes("pyq")) {
+      return "practice";
+    }
+    if (title.includes("infographic")) return "infographic";
+    return "notes";
   };
 
   // Collect all segregated material across the active course
@@ -484,19 +504,14 @@ export function StudentCoursesHierarchyTab({
 
       (act.units || []).forEach((u) => {
         (u.contentItems || []).forEach((ci) => {
-          const type = (ci.contentType || "").toLowerCase();
-          const title = (ci.title || "").toLowerCase();
-          const isLdr = type === "ldr" || type === "flowchart" || title.includes("ldr") || title.includes("flowchart");
-          const isPractice = type === "practice" || type === "pyq" || title.includes("practice") || title.includes("question bank");
-          const isInfo = type === "infographic" || type === "revision" || title.includes("infographic");
-
-          if (isLdr) {
+          const cat = classifyContentCategory(ci);
+          if (cat === "ldr") {
             ldrCount++;
             allLdrItems.push({ act, item: ci });
-          } else if (isPractice) {
+          } else if (cat === "practice") {
             practiceCount++;
             allPracticeItems.push({ act, item: ci });
-          } else if (isInfo) {
+          } else if (cat === "infographic") {
             infographicCount++;
             allInfographicItems.push({ act, item: ci });
           } else {
@@ -550,31 +565,23 @@ export function StudentCoursesHierarchyTab({
     const infographicList: HierarchicalContentItem[] = [];
 
     (currentDrilledAct.units || []).forEach((u) => {
-      const uTitle = (u.title || "").toLowerCase();
-      const isSupplementaryUnit = uTitle.includes("flowchart") || uTitle.includes("supplementary") || uTitle.includes("questions");
-
       const unitTheoryItems: HierarchicalContentItem[] = [];
 
       (u.contentItems || []).forEach((ci) => {
-        const type = (ci.contentType || "").toLowerCase();
-        const title = (ci.title || "").toLowerCase();
-        const isLdr = type === "ldr" || type === "flowchart" || title.includes("ldr") || title.includes("flowchart");
-        const isPractice = type === "practice" || type === "pyq" || title.includes("practice") || title.includes("question bank");
-        const isInfo = type === "infographic" || type === "revision" || title.includes("infographic");
-
-        if (isLdr) {
+        const cat = classifyContentCategory(ci);
+        if (cat === "ldr") {
           ldrList.push(ci);
-        } else if (isPractice) {
+        } else if (cat === "practice") {
           practiceList.push(ci);
-        } else if (isInfo) {
+        } else if (cat === "infographic") {
           infographicList.push(ci);
         } else {
           unitTheoryItems.push(ci);
         }
       });
 
-      if (!isSupplementaryUnit || unitTheoryItems.length > 0) {
-        notesUnits.push({ unit: u, items: unitTheoryItems.length > 0 ? unitTheoryItems : u.contentItems });
+      if (unitTheoryItems.length > 0) {
+        notesUnits.push({ unit: u, items: unitTheoryItems });
       }
     });
 
@@ -1268,7 +1275,7 @@ export function StudentCoursesHierarchyTab({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {drilledActMaterials.notesUnits.map(({ unit, items }, idx) => {
                   const isCompleted = completedUnits.includes(unit.id);
-                  const firstItem = items[0];
+                  const canOpen = Boolean(activeCourse?.isEnrolled);
 
                   return (
                     <div
@@ -1309,19 +1316,21 @@ export function StudentCoursesHierarchyTab({
                         </h5>
 
                         <p className="text-[10.5px] sm:text-[11px] text-[#64748B] mt-1 line-clamp-2">
-                          Complete statutory commentary, case examples, and section analysis.
+                          {items.length > 1
+                            ? `${items.length} study codices available in this unit.`
+                            : "Complete statutory commentary, case examples, and section analysis."}
                         </p>
                       </div>
 
-                      <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between">
-                        {firstItem && (
+                      <div className="pt-2 border-t border-[#E2E8F0] space-y-2">
+                        {items.length === 1 ? (
                           <button
                             type="button"
                             onClick={() => {
-                              const canOpen = Boolean(activeCourse?.isEnrolled);
+                              const item = items[0];
                               onOpenReader(
-                                firstItem.fileUrl || `/api/content/${firstItem.id}/file`,
-                                firstItem.title,
+                                item.fileUrl || `/api/content/${item.id}/file`,
+                                item.title,
                                 canOpen,
                                 canOpen ? undefined : 5
                               );
@@ -1331,6 +1340,26 @@ export function StudentCoursesHierarchyTab({
                             <Eye className="w-3.5 h-3.5" />
                             <span>Read Unit Notes</span>
                           </button>
+                        ) : (
+                          items.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                onOpenReader(
+                                  item.fileUrl || `/api/content/${item.id}/file`,
+                                  item.title,
+                                  canOpen,
+                                  canOpen ? undefined : 5
+                                );
+                              }}
+                              className="w-full py-2 px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold bg-[#005A9C] hover:bg-[#004080] text-white flex items-center justify-between gap-2 shadow-2xs transition-all cursor-pointer text-left"
+                              title={item.title}
+                            >
+                              <span className="truncate">{item.title}</span>
+                              <Eye className="w-3.5 h-3.5 shrink-0" />
+                            </button>
+                          ))
                         )}
                       </div>
                     </div>
@@ -1561,15 +1590,14 @@ export function StudentCoursesHierarchyTab({
 
                 units.forEach((u) => {
                   (u.contentItems || []).forEach((ci) => {
-                    const t = (ci.contentType || "").toLowerCase();
-                    const tit = (ci.title || "").toLowerCase();
-                    if (t === "ldr" || t === "flowchart" || tit.includes("ldr") || tit.includes("flowchart")) {
+                    const cat = classifyContentCategory(ci);
+                    if (cat === "ldr") {
                       ldrInAct++;
                       if (!ldrItem) ldrItem = ci;
-                    } else if (t === "practice" || t === "pyq" || tit.includes("practice") || tit.includes("question bank")) {
+                    } else if (cat === "practice") {
                       practiceInAct++;
                       if (!practiceItem) practiceItem = ci;
-                    } else if (t === "infographic" || t === "revision" || tit.includes("infographic")) {
+                    } else if (cat === "infographic") {
                       infoInAct++;
                     } else {
                       notesInAct++;
