@@ -146,12 +146,36 @@ router.get("/content/:itemId/file", optionalAuth, async (req, res) => {
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
     res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Accept-Ranges", "bytes");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     const safeTitle = (item.title || "study-codex").replace(/[^a-zA-Z0-9_-]/g, "_");
     res.setHeader("Content-Disposition", `inline; filename="lk-${safeTitle}.pdf"`);
 
-    // 5. Cloudinary Streaming (if public ID exists and is not an internal GridFS/local path)
+    const parseByteRange = (rangeHeader, totalLength) => {
+      if (!rangeHeader || typeof rangeHeader !== "string" || !totalLength) return null;
+      const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+      if (!match) return null;
+      let start = match[1] ? parseInt(match[1], 10) : 0;
+      let end = match[2] ? parseInt(match[2], 10) : totalLength - 1;
+      if (Number.isNaN(start) || Number.isNaN(end)) return null;
+      if (!match[1] && match[2]) {
+        start = Math.max(0, totalLength - end);
+        end = totalLength - 1;
+      }
+      if (start < 0 || start >= totalLength || end < start) return null;
+      end = Math.min(end, totalLength - 1);
+      return { start, end };
+    };
+
+    // 5. Try MongoDB Atlas GridFS first when gridfsId is known or Range streaming is requested
+    //    (GridFS supports native 206 Partial Content byte-range streaming for instant Page 1 render)
+    if (item.gridfsId || req.headers.range) {
+      const servedFromGridFS = await tryStreamFromGridFS();
+      if (servedFromGridFS) return;
+    }
+
+    // 6. Cloudinary Streaming (if public ID exists and is not an internal GridFS/local path)
     const targetPublicId = isSampleRequest && item.samplePublicId ? item.samplePublicId : item.cloudinaryPublicId;
     const isCloudinaryPublicId =
       Boolean(targetPublicId) &&
@@ -170,16 +194,25 @@ router.get("/content/:itemId/file", optionalAuth, async (req, res) => {
 
         const streamUrlWithRedirect = (fetchUrl, depth = 0) => {
           if (depth > 3) return streamFromGridFSOrLocal();
-          https
-            .get(fetchUrl, (streamRes) => {
+          const reqOut = https
+            .get(fetchUrl, { timeout: 4000 }, (streamRes) => {
               if (streamRes.statusCode >= 300 && streamRes.statusCode < 400 && streamRes.headers.location) {
+                streamRes.resume();
                 return streamUrlWithRedirect(streamRes.headers.location, depth + 1);
               }
               if (streamRes.statusCode === 200) {
+                if (streamRes.headers["content-length"]) {
+                  res.setHeader("Content-Length", streamRes.headers["content-length"]);
+                }
                 streamRes.pipe(res);
               } else {
+                streamRes.resume();
                 streamFromGridFSOrLocal();
               }
+            })
+            .on("timeout", () => {
+              reqOut.destroy();
+              streamFromGridFSOrLocal();
             })
             .on("error", () => {
               streamFromGridFSOrLocal();
@@ -192,94 +225,116 @@ router.get("/content/:itemId/file", optionalAuth, async (req, res) => {
       }
     }
 
-    // 6. MongoDB Atlas GridFS Persistent Cloud Storage
+    // 7. MongoDB Atlas GridFS Persistent Cloud Storage / Local Disk Fallback
     return streamFromGridFSOrLocal();
 
-    async function streamFromGridFSOrLocal() {
-      if (isConnected() && mongoose.connection.db) {
-        try {
-          const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
-            bucketName: "codex_files",
-          });
-          let gridDoc = null;
+    async function tryStreamFromGridFS() {
+      if (!isConnected() || !mongoose.connection.db) return false;
+      try {
+        const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+          bucketName: "codex_files",
+        });
+        let gridDoc = null;
 
-          // 1. Search by explicit gridfsId
-          if (item.gridfsId && mongoose.isValidObjectId(item.gridfsId)) {
+        // 1. Search by explicit gridfsId
+        if (item.gridfsId && mongoose.isValidObjectId(item.gridfsId)) {
+          gridDoc = await mongoose.connection.db
+            .collection("codex_files.files")
+            .findOne({ _id: new mongoose.Types.ObjectId(item.gridfsId) });
+        }
+
+        // 2. Search by exact public ID, filename, or item ID
+        if (!gridDoc) {
+          const matchTargets = [
+            item.cloudinaryPublicId,
+            item.fileName,
+            item.id,
+            item.title,
+          ].filter(Boolean);
+
+          for (const cand of matchTargets) {
             gridDoc = await mongoose.connection.db
               .collection("codex_files.files")
-              .findOne({ _id: new mongoose.Types.ObjectId(item.gridfsId) });
-          }
-
-          // 2. Search by exact public ID, filename, or item ID
-          if (!gridDoc) {
-            const matchTargets = [
-              item.cloudinaryPublicId,
-              item.fileName,
-              item.id,
-              item.title,
-            ].filter(Boolean);
-
-            for (const cand of matchTargets) {
-              gridDoc = await mongoose.connection.db
-                .collection("codex_files.files")
-                .findOne({
-                  $or: [
-                    { filename: cand },
-                    { "metadata.publicId": cand },
-                    { "metadata.originalName": cand },
-                  ],
-                });
-              if (gridDoc) break;
-            }
-          }
-
-          // 3. Normalized keyword match in GridFS if exact not found
-          if (!gridDoc && (item.fileName || item.title)) {
-            const raw = (item.fileName || item.title || "").replace(/[^a-zA-Z0-9]/g, " ").trim();
-            const words = raw.split(/\s+/).filter((w) => w.length >= 4);
-            if (words.length > 0) {
-              const regex = new RegExp(words.join(".*"), "i");
-              gridDoc = await mongoose.connection.db
-                .collection("codex_files.files")
-                .findOne({
-                  $or: [
-                    { filename: regex },
-                    { "metadata.originalName": regex },
-                  ],
-                });
-            }
-          }
-
-          if (gridDoc) {
-            console.log(`[ContentFile] Streaming ${gridDoc.filename} (${gridDoc.length} bytes) directly from MongoDB Atlas GridFS...`);
-            if (isSampleRequest) {
-              const chunks = [];
-              const dlStream = bucket.openDownloadStream(gridDoc._id);
-              dlStream.on("data", (chunk) => chunks.push(chunk));
-              dlStream.on("end", async () => {
-                const fullBuffer = Buffer.concat(chunks);
-                try {
-                  const sampleBuffer = await extractSamplePages(
-                    fullBuffer,
-                    item.sampleFromPage || 1,
-                    item.sampleToPage || 5
-                  );
-                  return res.send(sampleBuffer);
-                } catch (_) {
-                  return res.send(fullBuffer);
-                }
+              .findOne({
+                $or: [
+                  { filename: cand },
+                  { "metadata.publicId": cand },
+                  { "metadata.originalName": cand },
+                ],
               });
-              dlStream.on("error", () => fallbackLocalOrMinimal());
-              return;
-            } else {
-              return bucket.openDownloadStream(gridDoc._id).pipe(res);
-            }
+            if (gridDoc) break;
           }
-        } catch (gridErr) {
-          console.warn("[ContentFile] GridFS stream error, trying disk fallback:", gridErr.message);
         }
-      }
 
+        // 3. Normalized keyword match in GridFS if exact not found
+        if (!gridDoc && (item.fileName || item.title)) {
+          const raw = (item.fileName || item.title || "").replace(/[^a-zA-Z0-9]/g, " ").trim();
+          const words = raw.split(/\s+/).filter((w) => w.length >= 4);
+          if (words.length > 0) {
+            const regex = new RegExp(words.join(".*"), "i");
+            gridDoc = await mongoose.connection.db
+              .collection("codex_files.files")
+              .findOne({
+                $or: [
+                  { filename: regex },
+                  { "metadata.originalName": regex },
+                ],
+              });
+          }
+        }
+
+        if (!gridDoc) return false;
+
+        if (isSampleRequest) {
+          const chunks = [];
+          const dlStream = bucket.openDownloadStream(gridDoc._id);
+          dlStream.on("data", (chunk) => chunks.push(chunk));
+          dlStream.on("end", async () => {
+            const fullBuffer = Buffer.concat(chunks);
+            try {
+              const sampleBuffer = await extractSamplePages(
+                fullBuffer,
+                item.sampleFromPage || 1,
+                item.sampleToPage || 5
+              );
+              res.setHeader("Content-Length", String(sampleBuffer.length));
+              return res.send(sampleBuffer);
+            } catch (_) {
+              res.setHeader("Content-Length", String(fullBuffer.length));
+              return res.send(fullBuffer);
+            }
+          });
+          dlStream.on("error", () => fallbackLocalOrMinimal());
+          return true;
+        }
+
+        const totalLength = Number(gridDoc.length) || 0;
+        const byteRange = parseByteRange(req.headers.range, totalLength);
+        if (byteRange && totalLength > 0) {
+          const chunkSize = byteRange.end - byteRange.start + 1;
+          res.status(206);
+          res.setHeader("Content-Range", `bytes ${byteRange.start}-${byteRange.end}/${totalLength}`);
+          res.setHeader("Content-Length", String(chunkSize));
+          bucket
+            .openDownloadStream(gridDoc._id, { start: byteRange.start, end: byteRange.end + 1 })
+            .pipe(res);
+          return true;
+        }
+
+        if (totalLength > 0) {
+          res.setHeader("Content-Length", String(totalLength));
+        }
+        bucket.openDownloadStream(gridDoc._id).pipe(res);
+        return true;
+      } catch (gridErr) {
+        console.warn("[ContentFile] GridFS stream error, trying disk fallback:", gridErr.message);
+        return false;
+      }
+    }
+
+    async function streamFromGridFSOrLocal() {
+      const served = await tryStreamFromGridFS();
+      if (served) return;
       fallbackLocalOrMinimal();
     }
 
@@ -352,6 +407,21 @@ router.get("/content/:itemId/file", optionalAuth, async (req, res) => {
           });
           return;
         }
+        try {
+          const stat = fs.statSync(existingPath);
+          const totalLength = stat.size;
+          const byteRange = parseByteRange(req.headers.range, totalLength);
+          if (byteRange && totalLength > 0) {
+            const chunkSize = byteRange.end - byteRange.start + 1;
+            res.status(206);
+            res.setHeader("Content-Range", `bytes ${byteRange.start}-${byteRange.end}/${totalLength}`);
+            res.setHeader("Content-Length", String(chunkSize));
+            return fs.createReadStream(existingPath, { start: byteRange.start, end: byteRange.end }).pipe(res);
+          }
+          if (totalLength > 0) {
+            res.setHeader("Content-Length", String(totalLength));
+          }
+        } catch (_) {}
         return fs.createReadStream(existingPath).pipe(res);
       }
 

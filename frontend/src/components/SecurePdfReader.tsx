@@ -482,15 +482,14 @@ export function SecurePdfReader({
         url: pdfEndpoint,
         httpHeaders: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          "Cache-Control": "no-cache, no-store, must-revalidate",
-          "Pragma": "no-cache",
         },
         cMapUrl: "/cmaps/",
         cMapPacked: true,
         standardFontDataUrl: "/standard_fonts/",
         disableRange: false,
         disableStream: false,
-        disableAutoFetch: false,
+        disableAutoFetch: true,
+        rangeChunkSize: 262144,
       });
 
       const doc = await loadingTask.promise;
@@ -504,32 +503,37 @@ export function SecurePdfReader({
         setBasePageSize({ width: vp.width, height: vp.height });
       } catch {}
 
-      // Extract real embedded outline
-      try {
-        const rawOutline = await doc.getOutline();
-        if (rawOutline && Array.isArray(rawOutline) && rawOutline.length > 0) {
-          const resolved: PdfOutlineItem[] = [];
-          for (const item of rawOutline) {
-            let pNum = 1;
-            if (typeof item.dest === "string") {
-              const dest = await doc.getDestination(item.dest);
-              if (dest && dest[0]) {
-                pNum = (await doc.getPageIndex(dest[0])) + 1;
+      // Unblock UI immediately so Page 1 renders without waiting on outline extraction
+      setLoading(false);
+
+      // Extract real embedded outline asynchronously in the background
+      void (async () => {
+        try {
+          const rawOutline = await doc.getOutline();
+          if (rawOutline && Array.isArray(rawOutline) && rawOutline.length > 0) {
+            const resolved: PdfOutlineItem[] = [];
+            for (const item of rawOutline) {
+              let pNum = 1;
+              if (typeof item.dest === "string") {
+                const dest = await doc.getDestination(item.dest);
+                if (dest && dest[0]) {
+                  pNum = (await doc.getPageIndex(dest[0])) + 1;
+                }
+              } else if (Array.isArray(item.dest) && item.dest[0]) {
+                pNum = (await doc.getPageIndex(item.dest[0])) + 1;
               }
-            } else if (Array.isArray(item.dest) && item.dest[0]) {
-              pNum = (await doc.getPageIndex(item.dest[0])) + 1;
+              if (pNum >= 1 && pNum <= doc.numPages) {
+                resolved.push({ title: item.title || `Section (Page ${pNum})`, page: pNum });
+              }
             }
-            if (pNum >= 1 && pNum <= doc.numPages) {
-              resolved.push({ title: item.title || `Section (Page ${pNum})`, page: pNum });
-            }
+            setPdfOutline(resolved);
+          } else {
+            setPdfOutline([]);
           }
-          setPdfOutline(resolved);
-        } else {
+        } catch {
           setPdfOutline([]);
         }
-      } catch {
-        setPdfOutline([]);
-      }
+      })();
     } catch (err) {
       console.error("PDF load failed:", err);
       // Multi-tier Fallback
