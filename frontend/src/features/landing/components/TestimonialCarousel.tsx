@@ -38,10 +38,12 @@ export function TestimonialCarousel({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.28, ease: "easeOut" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
+          className="flex md:grid overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 pb-2 md:pb-0 no-scrollbar"
         >
           {visibleDesktop.map((item) => (
-            <TestimonialCard key={item.id} testimonial={item} />
+            <div key={item.id} className="min-w-[84%] sm:min-w-[65%] md:min-w-0 snap-center">
+              <TestimonialCard testimonial={item} />
+            </div>
           ))}
         </motion.div>
       </AnimatePresence>
@@ -53,7 +55,7 @@ export function TestimonialCarousel({
             type="button"
             onClick={handlePrev}
             aria-label="Previous testimonials"
-            className="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-[#102347] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+            className="w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-white/80 hover:bg-white text-[#102347] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -83,7 +85,7 @@ export function TestimonialCarousel({
             type="button"
             onClick={handleNext}
             aria-label="Next testimonials"
-            className="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-[#102347] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+            className="w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-white/80 hover:bg-white text-[#102347] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

@@ -120,7 +120,7 @@ export function FinalCTASection() {
               {/* Soft Circular Pastel-Blue Backdrop */}
               <div
                 aria-hidden="true"
-                className="absolute right-8 sm:right-14 top-1/2 -translate-y-1/2 w-[250px] h-[250px] sm:w-[290px] sm:h-[290px] rounded-full bg-[#DDEEFF]/85"
+                className="absolute left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-14 top-1/2 -translate-y-1/2 w-[230px] h-[230px] sm:w-[290px] sm:h-[290px] rounded-full bg-[#DDEEFF]/85"
               />
 
               {/* Golden Radiating Accent Strokes */}

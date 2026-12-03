@@ -113,7 +113,7 @@ export function WhyChooseSection() {
             </motion.div>
 
             {/* 2x2 Feature Cards Grid */}
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            <div className="mt-7 sm:mt-8 grid grid-cols-2 gap-2.5 sm:gap-5">
               {WHY_CHOOSE_FEATURES.map((feature, index) => (
                 <FeatureCard
                   key={feature.id}

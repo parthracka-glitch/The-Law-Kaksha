@@ -89,7 +89,7 @@ export function HeroTrustPanel() {
                 <Link
                   key={item.title}
                   href={item.href}
-                  className="group flex flex-col items-center justify-center text-center px-2 py-1.5 rounded-2xl hover:bg-[#F4FAFF] transition-colors"
+                  className="group last:col-span-2 sm:last:col-span-1 flex flex-col items-center justify-center text-center px-2 py-2 rounded-2xl hover:bg-[#F4FAFF] transition-colors"
                 >
                   <div
                     className={`w-10 h-10 rounded-2xl ${item.badgeBg} flex items-center justify-center mb-1.5 transition-transform duration-200 group-hover:-translate-y-0.5`}

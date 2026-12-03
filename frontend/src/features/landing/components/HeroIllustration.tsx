@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 
 export function HeroIllustration() {
   return (
-    <div className="relative w-full h-[360px] sm:h-[440px] lg:h-[520px] select-none pointer-events-none flex items-end justify-center lg:justify-end">
+    <div className="relative w-full h-[280px] sm:h-[440px] lg:h-[520px] select-none pointer-events-none flex items-end justify-center lg:justify-end">
       {/* Background Classical Courthouse / Academy Building */}
       <motion.div
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
