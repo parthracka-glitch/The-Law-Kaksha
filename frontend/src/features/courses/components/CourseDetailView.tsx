@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { CATALOG_COURSES, type CatalogCourse } from "../data/catalog";
 import { CourseCard3DVisual } from "./CourseCatalogIllustration";
+import { HeroIllustration } from "@/features/landing/components/HeroIllustration";
 import { ReadingVaultSection } from "./ReadingVaultSection";
 
 type DetailTab = "about" | "syllabus" | "learn" | "faqs";
@@ -104,15 +105,15 @@ export function CourseDetailView({
               </div>
             </motion.div>
 
-            {/* Right 3D Book + Courthouse + Gavel Composition */}
+            {/* Right 3D Law Student Characters + Courthouse Composition */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.1 }}
               className="lg:col-span-6 flex justify-center lg:justify-end"
             >
-              <div className="relative w-full max-w-[440px] flex items-center justify-center">
-                <CourseCard3DVisual visual={course.visual} />
+              <div className="relative w-full max-w-[540px]">
+                <HeroIllustration />
               </div>
             </motion.div>
           </div>
