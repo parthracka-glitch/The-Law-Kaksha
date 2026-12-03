@@ -69,7 +69,7 @@ export default function CartPage() {
 
   if (isAuthenticated !== true) {
     return (
-      <div className="min-h-screen bg-[#F0F7FF]/40 flex flex-col justify-between">
+      <div className="min-h-screen w-full overflow-x-hidden bg-[#F0F7FF]/40 flex flex-col justify-between">
         <Navbar />
         <main className="flex-1 max-w-md mx-auto px-4 py-24 text-center flex flex-col items-center justify-center">
           <div className="w-16 h-16 rounded-full bg-[#EFF6FF] border border-[#DBEAFE] flex items-center justify-center mb-4 shadow-sm">
@@ -94,7 +94,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F7F5] flex flex-col justify-between">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F5] flex flex-col justify-between">
       <Navbar />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-8">
@@ -177,7 +177,8 @@ export default function CartPage() {
                       <div className="flex items-center border border-[#E7E4E7] rounded-xl bg-[#F7F7F5]">
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                          className="p-2 hover:bg-white text-[#221D1D] rounded-l-xl cursor-pointer transition-colors"
+                          aria-label="Decrease quantity"
+                          className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-white text-[#221D1D] rounded-l-xl cursor-pointer transition-colors"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
@@ -186,7 +187,8 @@ export default function CartPage() {
                         </span>
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                          className="p-2 hover:bg-white text-[#221D1D] rounded-r-xl cursor-pointer transition-colors"
+                          aria-label="Increase quantity"
+                          className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-white text-[#221D1D] rounded-r-xl cursor-pointer transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -194,7 +196,8 @@ export default function CartPage() {
 
                       <button
                         onClick={() => removeFromCart(item.id)}
-                        className="p-2 rounded-xl text-[#77716E] hover:text-[#C35F3B] hover:bg-[#F4C5C0]/30 transition-colors cursor-pointer"
+                        aria-label="Remove item"
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[#77716E] hover:text-[#C35F3B] hover:bg-[#F4C5C0]/30 transition-colors cursor-pointer"
                         title="Remove Item"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -225,7 +228,7 @@ export default function CartPage() {
                     </div>
                     <button
                       type="submit"
-                      className="px-4 py-2.5 rounded-2xl bg-[#221D1D] hover:bg-[#4D433F] text-white text-xs font-semibold transition-colors cursor-pointer"
+                      className="px-4 py-2.5 min-h-[44px] rounded-2xl bg-[#221D1D] hover:bg-[#4D433F] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
                     >
                       Apply
                     </button>

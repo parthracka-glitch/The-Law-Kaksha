@@ -422,7 +422,7 @@ export function Navbar() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search ICAI / ICSI Chapters, Acts, Case Studies & MCQs..."
-                  className="flex-1 bg-transparent py-2 text-base sm:text-sm text-[#102347] placeholder-[#536A83] focus:outline-none"
+                  className="flex-1 min-w-0 bg-transparent py-2 text-base sm:text-sm text-[#102347] placeholder-[#536A83] focus:outline-none"
                   autoFocus
                 />
                 <Button type="submit" variant="primary" size="md" className="px-4 py-2 text-xs min-h-[38px]">
@@ -450,7 +450,7 @@ export function Navbar() {
                     key={item.label}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className={`px-4 py-2.5 rounded-2xl text-sm font-semibold transition-colors ${
+                    className={`min-h-[44px] flex items-center px-4 py-2.5 rounded-2xl text-sm font-semibold transition-colors ${
                       (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href))
                         ? "bg-[#D8EDFF] text-[#102347] font-bold"
                         : "text-[#102347]/85 hover:bg-[#EAF7FF]"
