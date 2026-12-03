@@ -1,7 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
-import { getActiveUserEmail, apiRequest } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { getActiveUserEmail, apiRequest, isUserAuthenticated } from "@/lib/api";
 
 export type BookFormat = "pdf";
 
@@ -97,13 +98,14 @@ function readStoredCart(email: string | null): { found: boolean; items: CartItem
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [items, setItems] = useState<CartItem[]>([]);
   const [, setActiveEmail] = useState<string | null>(null);
   const [, setIsLoaded] = useState(false);
   const activeEmailRef = useRef<string | null>(null);
   const isLoadedRef = useRef(false);
 
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCartOpen, setInternalIsCartOpen] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponError, setCouponError] = useState("");
@@ -141,14 +143,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {}
     } else {
-      // User is logged out / guest:
-      if (prevEmail) {
-        // User just logged out: clear active cart so next user starts empty
-        setItems([]);
+      // User is logged out / guest: keep cart empty and clear any guest storage
+      setItems([]);
+      if (typeof window !== "undefined") {
         localStorage.removeItem("lawkaksha_cart_guest");
-      } else {
-        const guestResult = readStoredCart(null);
-        setItems(guestResult.items);
+      }
+      if (prevEmail) {
+        setInternalIsCartOpen(false);
       }
     }
 
@@ -231,7 +232,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const setIsCartOpen = useCallback(
+    (open: boolean) => {
+      if (open && typeof window !== "undefined" && !isUserAuthenticated()) {
+        setInternalIsCartOpen(false);
+        const redirectTarget = encodeURIComponent(window.location.pathname || "/cart");
+        router.push(`/login?redirect=${redirectTarget}`);
+        return;
+      }
+      setInternalIsCartOpen(open);
+    },
+    [router]
+  );
+
   const addToCart = (newItem: Omit<CartItem, "quantity">) => {
+    if (typeof window !== "undefined" && !isUserAuthenticated()) {
+      setInternalIsCartOpen(false);
+      const redirectTarget = encodeURIComponent(window.location.pathname || "/courses");
+      router.push(`/login?redirect=${redirectTarget}`);
+      return;
+    }
     setItems((prev) => {
       const existingIndex = prev.findIndex((i) => i.id === newItem.id);
       if (existingIndex > -1) {
@@ -241,7 +261,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { ...newItem, format: "pdf", quantity: 1 }];
     });
-    setIsCartOpen(true);
+    setInternalIsCartOpen(true);
     setCheckoutStep("cart");
   };
 

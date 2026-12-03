@@ -19,16 +19,28 @@ import {
 
 export default function CartPage() {
   const router = useRouter();
-  const [isAuthenticated] = useState<boolean | null>(() => {
-    if (typeof window === "undefined") return null;
-    return isUserAuthenticated();
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated === false) {
-      router.push("/login?redirect=/cart");
-    }
-  }, [isAuthenticated, router]);
+    const verifyAuth = () => {
+      const authed = isUserAuthenticated();
+      setIsAuthenticated(authed);
+      if (!authed) {
+        router.replace("/login?redirect=/cart");
+      }
+    };
+
+    verifyAuth();
+    window.addEventListener("storage", verifyAuth);
+    window.addEventListener("lawkaksha_student_updated", verifyAuth);
+    window.addEventListener("lawkaksha_auth_changed", verifyAuth);
+
+    return () => {
+      window.removeEventListener("storage", verifyAuth);
+      window.removeEventListener("lawkaksha_student_updated", verifyAuth);
+      window.removeEventListener("lawkaksha_auth_changed", verifyAuth);
+    };
+  }, [router]);
 
   const {
     items,
@@ -55,7 +67,7 @@ export default function CartPage() {
     }
   };
 
-  if (isAuthenticated === false) {
+  if (isAuthenticated !== true) {
     return (
       <div className="min-h-screen bg-[#F0F7FF]/40 flex flex-col justify-between">
         <Navbar />
@@ -64,7 +76,7 @@ export default function CartPage() {
             <Lock className="w-8 h-8 text-[#005A9C]" />
           </div>
           <h1 className="text-2xl font-serif font-black text-[#0A192F] mb-2">
-            Authentication Required
+            {isAuthenticated === null ? "Checking Session..." : "Authentication Required"}
           </h1>
           <p className="text-sm text-[#64748B] mb-6 leading-relaxed">
             Please log in to your Law Kaksha student account to view and access your shopping cart.

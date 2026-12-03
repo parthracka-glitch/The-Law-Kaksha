@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { DM_Sans, Playfair_Display, Inter } from "next/font/google";
+import { DM_Sans, Playfair_Display, Inter, Manrope, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
@@ -28,6 +28,20 @@ const playfair = Playfair_Display({
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+const nunitoSans = Nunito_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-nunito-sans",
   display: "swap",
 });
 
@@ -386,7 +400,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${inter.variable} ${playfair.variable} font-sans scroll-smooth`}>
+    <html lang="en" className={`${dmSans.variable} ${inter.variable} ${playfair.variable} ${manrope.variable} ${nunitoSans.variable} font-sans scroll-smooth`}>
       <head>
         {/* Google Tag (gtag.js) / Google Tag Manager */}
         <script

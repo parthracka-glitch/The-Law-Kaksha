@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../styles/tokens.css";
 
 @theme inline {
-  --font-sans: var(--font-inter), var(--font-dm-sans), "Noto Sans Devanagari", "Mangal", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-manrope), "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-nunito-sans), var(--font-inter), var(--font-dm-sans), "Noto Sans Devanagari", "Mangal", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: var(--font-serif), "Noto Serif Devanagari", Georgia, Cambria, "Times New Roman", Times, serif;
 
   /* ========================================
@@ -653,6 +655,10 @@ body {
 
 .pt-safe {
   padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
+}
+
+.font-heading {
+  font-family: var(--font-heading);
 }
 
 /* Touch-optimized target boundaries */

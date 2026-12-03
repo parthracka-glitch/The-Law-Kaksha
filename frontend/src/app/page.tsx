@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { Navbar } from "@/components/Navbar";
-import { HeroSection } from "@/components/HeroSection";
-import { FacultyCredibilityBlock } from "@/components/FacultyCredibilityBlock";
-import { SubscriptionCarousel } from "@/components/SubscriptionCarousel";
-import { FreeResourceModule } from "@/components/FreeResourceModule";
-import { ExamCountdownsAndQOTD } from "@/components/ExamCountdownsAndQOTD";
-import { Section16ComparisonBlock } from "@/components/Section16ComparisonBlock";
-import { FaqSection } from "@/components/FaqSection";
-import { Footer } from "@/components/Footer";
+import { HeroSection } from "@/features/landing/components/HeroSection";
+import { CoursesSection } from "@/features/landing/components/CoursesSection";
+import { FreeCaseStudiesSection } from "@/features/landing/components/FreeCaseStudiesSection";
+import { WhyChooseSection } from "@/features/landing/components/WhyChooseSection";
+import { TestimonialsSection } from "@/features/landing/components/TestimonialsSection";
+import { FinalCTASection } from "@/features/landing/components/FinalCTASection";
+import { Footer } from "@/features/landing/components/Footer";
 import { FloatingWhatsAppSupport } from "@/components/FloatingWhatsAppSupport";
 
 export const metadata: Metadata = {
@@ -89,40 +87,18 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-white text-[#0A192F] flex flex-col antialiased selection:bg-[#DBEAFE] selection:text-[#0A192F]">
+    <main className="min-h-screen w-full overflow-x-hidden antialiased selection:bg-[#D8EDFF] selection:text-[#102347]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-
-      {/* 1. Navigation Bar */}
-      <Navbar />
-
-      {/* 2. Hero Section with 3D Interactive Books & Quick Sample Reader */}
       <HeroSection />
-
-      {/* 3. Academic Advisory & Rankholder Pedagogy Quality Block */}
-      <FacultyCredibilityBlock />
-
-      {/* 4. Top Highlights Carousel (Featured Codices) */}
-      <SubscriptionCarousel />
-
-      {/* 5. Free Resources & Sample Question Banks Module */}
-      <FreeResourceModule />
-
-      {/* 6. Streamlined Exam Countdowns & Daily High-Yield Case Scenarios */}
-      <ExamCountdownsAndQOTD />
-
-      {/* 7. ICAI Section 16(1) Model Answer Comparison */}
-      <Section16ComparisonBlock />
-
-      {/* 8. Frequently Asked Questions */}
-      <FaqSection />
-
-      {/* 9. Minimalist Luxury Footer */}
+      <CoursesSection />
+      <FreeCaseStudiesSection />
+      <WhyChooseSection />
+      <TestimonialsSection />
+      <FinalCTASection />
       <Footer />
-
-      {/* 10. Floating Academic Counselor Desk */}
       <FloatingWhatsAppSupport />
     </main>
   );

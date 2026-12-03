@@ -1,0 +1,29 @@
+:root {
+  /* Core Brand & Sky Palette */
+  --lk-sky-top: #8ec5fc;
+  --lk-sky-mid: #bfe2ff;
+  --lk-sky-blue: #d9eeff;
+  --lk-light-blue: #eaf7ff;
+  --lk-white: #ffffff;
+
+  /* Typography & Surfaces */
+  --lk-navy: #102347;
+  --lk-navy-hover: #0a1833;
+  --lk-muted: #536a83;
+
+  /* Category Pastels */
+  --lk-pastel-blue: #d8edff;
+  --lk-pastel-yellow: #fff0c9;
+  --lk-pastel-green: #ddf4df;
+  --lk-pastel-indigo: #e4e9ff;
+
+  /* Radii & Shadows */
+  --lk-radius-card: 24px;
+  --lk-radius-panel: 28px;
+  --lk-radius-pill: 9999px;
+
+  --lk-shadow-nav: 0 12px 36px -6px rgba(16, 35, 71, 0.1), 0 4px 12px -2px rgba(16, 35, 71, 0.05);
+  --lk-shadow-panel: 0 22px 54px -10px rgba(16, 35, 71, 0.14), 0 8px 20px -4px rgba(16, 35, 71, 0.06);
+  --lk-shadow-cta: 0 10px 24px -6px rgba(16, 35, 71, 0.28);
+  --lk-shadow-soft: 0 8px 24px -4px rgba(16, 35, 71, 0.08);
+}

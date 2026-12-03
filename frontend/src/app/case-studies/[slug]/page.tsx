@@ -2,25 +2,24 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import Image from "next/image";
+import { useParams, useRouter } from "next/navigation";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/features/landing/components/Footer";
+import { Button } from "@/components/ui/Button";
+import { FloatingWhatsAppSupport } from "@/components/FloatingWhatsAppSupport";
+import { inferCaseCategory } from "@/features/case-studies/data/caseStudies";
 import { apiRequest } from "@/lib/api";
 import {
   ArrowLeft,
+  ArrowRight,
   Scale,
-  Sparkles,
-  Award,
-  CheckCircle2,
-  FileText,
-  Share2,
   Check,
   GraduationCap,
-  BookOpen,
-  HelpCircle,
-  AlertCircle,
-  Layers,
   ChevronRight,
+  Home,
+  Lightbulb,
+  Star,
 } from "lucide-react";
 
 export interface CaseStudyDetail {
@@ -221,18 +220,117 @@ const FALLBACK_DETAILS: Record<string, CaseStudyDetail> = {
         "Correct Answer: B. Under Section 8 and the rule in Carlill v. Carbolic Smoke Ball Co., performing the conditions of a general offer is valid acceptance without requiring advance communication.",
     },
   },
+  "kesavananda-bharati-v-state-of-kerala": {
+    id: "cs-kesavananda",
+    slug: "kesavananda-bharati-v-state-of-kerala",
+    title: "Kesavananda Bharati v. State of Kerala [1973] 4 SCC 225",
+    subject: "Constitutional Law",
+    summary:
+      "The landmark 13-judge Supreme Court Constitution Bench decision that established the Basic Structure Doctrine of the Indian Constitution.",
+    badge: "JUDICIAL INTERPRETATION",
+    marks: "10 Marks • Constitutional Landmark",
+    precedent: "Supreme Court of India (1973) 4 SCC 225",
+    facts:
+      "Swami Kesavananda Bharati, head of the Edneer Mutt in Kerala, challenged Kerala Land Reforms legislation restricting management of religious property. During the pendency of the petition, Parliament enacted the 24th, 25th, and 29th Constitutional Amendments asserting unlimited power under Article 368 to amend any part of the Constitution, including Fundamental Rights.",
+    issue:
+      "Whether Parliament's amending power under Article 368 of the Constitution of India is absolute and unlimited, or whether there are implied limitations protecting the fundamental identity of the Constitution.",
+    ruling:
+      "By a historic 7:6 majority, the Supreme Court held that while Parliament can amend any provision of the Constitution under Article 368, it cannot alter, abrogate, or destroy the 'Basic Structure' or essential features of the Constitution.",
+    model_answer:
+      "1. CONSTITUTIONAL PROVISION:\nArticle 368 empowers Parliament to amend the Constitution by way of addition, variation, or repeal.\n\n2. ISSUE & RATIO DECIDENDI:\nOverruling Golaknath (1967) in part, the 13-judge bench distinguished 'amendment' from 'abrogation', holding that 'amend' does not mean destroying the foundational framework.\n\n3. BASIC STRUCTURE ELEMENTS:\nSupremacy of the Constitution, secularism, federalism, judicial review, separation of powers, and democratic republic form part of the unamendable Basic Structure.\n\n4. CONCLUSION:\nParliament's constituent power under Article 368 is wide but subject to judicial review whenever an amendment damages the Basic Structure.",
+    key_takeaways: [
+      "Parliament can amend Fundamental Rights under Article 368, but cannot destroy the Basic Structure.",
+      "Judicial review is an integral part of the Basic Structure Doctrine.",
+      "The 13-judge bench ruling remains the largest bench ever constituted by the Supreme Court of India.",
+    ],
+    ca_step1_provisions:
+      "Article 368 of the Constitution of India governs the power and procedure of Parliament to amend the Constitution.",
+    ca_step2_facts:
+      "The petitioner challenged Kerala land reforms and subsequent Constitutional Amendments (24th, 25th, 29th) that sought to insulate laws from judicial review.",
+    ca_step3_precedent:
+      "In Kesavananda Bharati v. State of Kerala (1973) 4 SCC 225, the 13-judge bench propounded the Basic Structure Doctrine by a 7:6 majority.",
+    ca_step4_conclusion:
+      "The Basic Structure of the Constitution is inviolable and any constitutional amendment violating it is liable to be struck down.",
+    ca_marking_scheme:
+      "Evaluation Key: Cite Article 368, Golaknath distinction, 7:6 majority ratio, and illustrative Basic Structure features.",
+    cseet_core_doctrine:
+      "BASIC STRUCTURE DOCTRINE: Parliament's power to amend the Constitution under Article 368 is not unlimited — it cannot destroy the core identity (Basic Structure) of the Constitution.",
+    cseet_exam_traps:
+      "Exam Tip: Basic Structure is NOT exhaustively defined in the text of the Constitution; it is a judicially evolved doctrine developed case by case.",
+    cseet_practice_mcq: {
+      question:
+        "Which landmark Supreme Court judgment established the 'Basic Structure Doctrine' of the Indian Constitution?",
+      options: [
+        "A.K. Gopalan v. State of Madras",
+        "Kesavananda Bharati v. State of Kerala",
+        "Maneka Gandhi v. Union of India",
+        "Shankari Prasad v. Union of India",
+      ],
+      correctIndex: 1,
+      explanation:
+        "Correct Answer: B. In Kesavananda Bharati v. State of Kerala (1973), a 13-judge bench established that Parliament cannot alter the Basic Structure of the Constitution.",
+    },
+  },
+  "state-of-maharashtra-v-som-nath-thapa": {
+    id: "cs-somnath-thapa",
+    slug: "state-of-maharashtra-v-som-nath-thapa",
+    title: "State of Maharashtra v. Som Nath Thapa [1998] 5 SCC 766",
+    subject: "Criminal Law",
+    summary:
+      "A significant Supreme Court judgment concerning the scope of criminal conspiracy, mens rea, and framing of charges under criminal law.",
+    badge: "CRIMINAL LAW",
+    marks: "8 Marks • Criminal Procedure",
+    precedent: "Supreme Court of India (1998) 5 SCC 766",
+    facts:
+      "Following the 1993 Mumbai serial bomb blasts, charges were framed against several accused, including customs and police officials, under TADA and IPC Section 120B for criminal conspiracy in facilitating the smuggling of RDX and arms. The High Court quashed certain charges, prompting the State of Maharashtra to appeal.",
+    issue:
+      "What is the threshold of knowledge and prima facie suspicion required to establish criminal conspiracy and frame charges at the stage of trial?",
+    ruling:
+      "The Supreme Court clarified that at the stage of framing charges, the Court only needs to examine whether there is a strong suspicion (prima facie ground) that the accused committed the offence. For criminal conspiracy, knowledge of the illegal act and agreement to facilitate it suffice even if the conspirator does not know every minute detail.",
+    model_answer:
+      "1. STATUTORY FRAMEWORK:\nSection 120A & 120B of the IPC (now Section 61 BNS) define criminal conspiracy as an agreement between two or more persons to do an illegal act or a legal act by illegal means.\n\n2. PRIMA FACIE CHARGE STAGE:\nAt the charge-framing stage, probative value of materials is not weighed like a final conviction; existence of strong prima facie grounds is sufficient.\n\n3. KNOWLEDGE & PARTICIPATION:\nTo establish conspiracy, it is enough that the accused knew the unlawful object and intentionally aided or agreed to its execution.\n\n4. CONCLUSION:\nThe Supreme Court restored the test of prima facie suspicion for framing conspiracy charges.",
+    key_takeaways: [
+      "At the charge-framing stage, strong suspicion backed by material is sufficient to proceed to trial.",
+      "Criminal conspiracy requires meeting of minds to achieve an illegal object.",
+      "Every conspirator need not know all co-conspirators or every step of the plan.",
+    ],
+    ca_step1_provisions:
+      "Criminal conspiracy is defined under Section 120A IPC (Section 61 of Bharatiya Nyaya Sanhita), and charge framing is governed by CrPC / BNSS provisions.",
+    ca_step2_facts:
+      "The State challenged the discharge of officials accused of facilitating arms smuggling in the 1993 blasts conspiracy.",
+    ca_step3_precedent:
+      "In State of Maharashtra v. Som Nath Thapa, the Supreme Court laid down the standard for framing charges in criminal conspiracy cases.",
+    ca_step4_conclusion:
+      "If the court finds prima facie grounds to presume the accused committed the offence, charges must be framed.",
+    ca_marking_scheme:
+      "Evaluation Key: Distinguish charge-framing threshold from final proof beyond reasonable doubt.",
+    cseet_core_doctrine:
+      "CRIMINAL CONSPIRACY & CHARGE FRAMING: An agreement to commit an illegal act constitutes conspiracy, and prima facie strong suspicion suffices at the charge-framing stage.",
+    cseet_exam_traps:
+      "Exam Tip: Do not confuse the threshold for framing charges (prima facie suspicion) with the threshold for conviction (proof beyond reasonable doubt).",
+    cseet_practice_mcq: {
+      question:
+        "In State of Maharashtra v. Som Nath Thapa, what standard did the Supreme Court affirm for framing criminal charges?",
+      options: [
+        "Proof beyond all reasonable doubt",
+        "Strong prima facie suspicion grounded in material on record",
+        "Confession of all co-accused",
+        "Preponderance of civil probabilities",
+      ],
+      correctIndex: 1,
+      explanation:
+        "Correct Answer: B. At the stage of framing charges, the Court only assesses whether there is strong prima facie suspicion based on the material on record.",
+    },
+  },
 };
 
 export default function CaseStudyDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const slug = (params?.slug as string) || "salomon-v-salomon-co-ltd";
   const [caseData, setCaseData] = useState<CaseStudyDetail>(
     FALLBACK_DETAILS[slug] || FALLBACK_DETAILS["salomon-v-salomon-co-ltd"]
   );
-  const [copied, setCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<"ca" | "cseet" | "judicial">("ca");
-  const [selectedMcqOption, setSelectedMcqOption] = useState<number | null>(null);
-  const [isMcqSubmitted, setIsMcqSubmitted] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -287,455 +385,263 @@ export default function CaseStudyDetailPage() {
     };
   }, [slug]);
 
-  const handleShare = () => {
-    if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    }
-  };
+  const categoryName = inferCaseCategory(caseData.subject, caseData.title);
 
-  const handleMcqSelect = (idx: number) => {
-    setSelectedMcqOption(idx);
-    setIsMcqSubmitted(true);
-  };
+  const step1Text =
+    caseData.ca_step1_provisions ||
+    caseData.issue ||
+    `Statutory framework and legal provisions under ${caseData.subject}.`;
+  const step2Text =
+    caseData.ca_step2_facts ||
+    caseData.facts ||
+    caseData.summary;
+  const step3Text =
+    caseData.ca_step3_precedent ||
+    caseData.ruling ||
+    caseData.cseet_core_doctrine ||
+    caseData.summary;
+  const step4Text =
+    caseData.ca_step4_conclusion ||
+    caseData.model_answer ||
+    caseData.ruling ||
+    caseData.summary;
+
+  const takeawaysList =
+    Array.isArray(caseData.key_takeaways) && caseData.key_takeaways.length > 0
+      ? caseData.key_takeaways.slice(0, 4)
+      : [
+          caseData.summary,
+          `Core precedent established in ${caseData.precedent || caseData.title}.`,
+        ];
+
+  const principlesList = [
+    categoryName,
+    caseData.subject,
+    caseData.badge || "Landmark Precedent",
+    "Judicial Ratio Decidendi",
+  ].filter(Boolean);
+
+  const examPrepItems = [
+    caseData.marks || "High-Yield Exam Case",
+    caseData.ca_marking_scheme
+      ? caseData.ca_marking_scheme.split("\n")[0]
+      : "4-Step ICAI Answer Structure",
+    caseData.cseet_exam_traps
+      ? "Common Exam Traps & Exceptions"
+      : "Direct Statutory Application",
+    "Short & Long Theory Questions",
+  ];
+
+  const steps = [
+    { num: 1, title: "Step 1: Relevant Statutory Provisions", body: step1Text },
+    { num: 2, title: "Step 2: Relevant Facts of the Case", body: step2Text },
+    { num: 3, title: "Step 3: Judicial Precedent / Application", body: step3Text },
+    { num: 4, title: "Step 4: Conclusion", body: step4Text },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0A192F] flex flex-col font-sans">
+    <div className="min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-[#9ECFFD] via-[#E5F2FF] to-[#F6FAFF] text-[#102347] flex flex-col antialiased selection:bg-[#D8EDFF] selection:text-[#102347]">
       <Navbar />
 
-      <main className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
-        {/* Top Breadcrumb & Dual Exam Pills */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <Link
-            href="/case-studies"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#005A9C] hover:text-[#004F8A] transition-colors"
+      <main className="flex-1 w-full max-w-[960px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14">
+        {/* Single Back Button + Breadcrumbs */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined" && window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/case-studies");
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/90 hover:bg-white border border-white text-[13px] font-bold text-[#102347] shadow-2xs transition-all cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
-            <span>Back to Case Studies Directory</span>
-          </Link>
+            <ArrowLeft className="w-4 h-4 text-[#1E56A0]" />
+            <span>Back</span>
+          </button>
 
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-100 text-[#005A9C] border border-blue-200">
-              ICAI CA Foundation
+          <nav
+            aria-label="Breadcrumb"
+            className="inline-flex items-center flex-wrap gap-1.5 text-[12.5px] font-semibold text-[#3E5773]"
+          >
+            <Link href="/" className="inline-flex items-center gap-1 hover:text-[#102347]">
+              <Home className="w-3.5 h-3.5" />
+              <span>Home</span>
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-[#7B95B0]" />
+            <Link href="/case-studies" className="hover:text-[#102347]">
+              Case Studies
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-[#7B95B0]" />
+            <span className="text-[#3E5773]">{categoryName}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#7B95B0]" />
+            <span className="font-bold text-[#102347] truncate max-w-[180px] sm:max-w-[260px]">
+              {caseData.title.split("[")[0].trim()}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
-              ICSI CSEET
-            </span>
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-slate-200 text-xs font-bold text-[#475569] bg-white hover:bg-slate-50 transition-all shadow-2xs cursor-pointer active:scale-95"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Copied</span>
-                </>
-              ) : (
-                <>
-                  <Share2 className="w-3.5 h-3.5 text-[#005A9C]" />
-                  <span>Share</span>
-                </>
-              )}
-            </button>
-          </div>
+          </nav>
         </div>
 
-        {/* Case Header Card */}
-        <div className="bg-white p-6 sm:p-10 rounded-3xl border border-[#CBD5E1] shadow-2xs mb-8 relative overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#005A9C] via-[#38BDF8] to-[#0A192F] absolute top-0 left-0" />
-
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#005A9C]">
-              {caseData.subject}
-            </span>
-            {caseData.badge && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#005A9C] border border-[#BFDBFE]">
-                {caseData.badge}
-              </span>
-            )}
-            {caseData.marks && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
-                {caseData.marks}
-              </span>
-            )}
-          </div>
-
-          <h1 className="text-2xl sm:text-4xl font-serif font-black text-[#0A192F] leading-tight mb-3">
-            {caseData.title}
-          </h1>
-
-          {caseData.precedent && (
-            <p className="font-mono text-xs text-[#64748B] mb-5 bg-slate-50 px-3.5 py-1.5 rounded-xl inline-block border border-slate-200">
-              ⚖️ Landmark Precedent Citation: <strong>{caseData.precedent}</strong>
-            </p>
-          )}
-
-          <div className="p-4 rounded-2xl bg-[#EFF6FF]/70 border-l-4 border-[#005A9C] text-xs sm:text-sm text-[#0A192F] leading-relaxed">
-            <span className="font-bold block text-[11px] uppercase tracking-wider text-[#005A9C] mb-1">
-              Core Legal Ratio Decidendi
-            </span>
-            {caseData.summary}
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* DUAL PERSPECTIVE SWITCHER: CA FOUNDATION vs CSEET vs JUDICIAL BREAKDOWN   */}
-        {/* ========================================================================= */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200 flex-wrap gap-2">
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#64748B]">
-                Examination Perspective Switcher
-              </span>
-              <h2 className="text-sm font-bold text-[#0A192F]">
-                Tailored Legal Framework for Both Professional Courses
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setActiveTab("ca")}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === "ca"
-                    ? "bg-[#005A9C] text-white shadow-xs"
-                    : "text-[#475569] hover:text-[#0A192F]"
-                }`}
-              >
-                <GraduationCap className="w-3.5 h-3.5" />
-                <span>📘 CA Foundation (ICAI)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("cseet")}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === "cseet"
-                    ? "bg-emerald-700 text-white shadow-xs"
-                    : "text-[#475569] hover:text-[#0A192F]"
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>📗 CSEET (ICSI)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("judicial")}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === "judicial"
-                    ? "bg-[#0A192F] text-white shadow-xs"
-                    : "text-[#475569] hover:text-[#0A192F]"
-                }`}
-              >
-                <Scale className="w-3.5 h-3.5" />
-                <span>⚖️ Judicial Facts</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* ------------------------------------------------------------- */}
-        {/* VIEW 1: CA FOUNDATION (ICAI) 4-STEP ANSWER PRESENTATION       */}
-        {/* ------------------------------------------------------------- */}
-        {activeTab === "ca" && (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Header info card */}
-            <div className="bg-gradient-to-r from-[#EFF6FF] via-white to-blue-50/40 p-5 rounded-2xl border border-[#BFDBFE] shadow-2xs flex items-center justify-between gap-4">
-              <div className="space-y-1">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#005A9C] text-white uppercase tracking-wider">
-                  ICAI Paper 2 • Model Answer Presentation
+        {/* Introduction Card */}
+        <section className="relative overflow-hidden bg-white rounded-[26px] border border-[#DCEBFB] shadow-[0_18px_44px_-14px_rgba(16,35,71,0.12)] p-6 sm:p-8 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-6">
+            <div className="md:col-span-8">
+              <div className="flex flex-wrap items-center gap-2 mb-3.5">
+                <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#E2EEFF] text-[#1E56A0]">
+                  {caseData.subject}
                 </span>
-                <h3 className="text-base font-bold text-[#0A192F]">
-                  Official 4-Step Statutory Drafting Structure
-                </h3>
-                <p className="text-xs text-[#64748B]">
-                  Use this strict 4-step sequence (Provision, Facts, Precedent, Conclusion) to secure maximum marks in ICAI Business Laws exams.
-                </p>
-              </div>
-              <Sparkles className="w-8 h-8 text-[#005A9C] shrink-0" />
-            </div>
-
-            {/* 4 Steps Stack */}
-            <div className="space-y-4">
-              {/* Step 1 */}
-              <div className="bg-white p-6 rounded-2xl border border-[#CBD5E1] shadow-2xs space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-[#005A9C] text-white text-xs font-black flex items-center justify-center shrink-0">
-                    1
+                {caseData.badge && (
+                  <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#EDF5FF] text-[#102347]">
+                    {caseData.badge}
                   </span>
-                  <h4 className="text-xs font-bold text-[#005A9C] uppercase tracking-wider">
-                    Step 1: Relevant Statutory Provisions
-                  </h4>
-                </div>
-                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed pl-8 whitespace-pre-line font-serif">
-                  {caseData.ca_step1_provisions ||
-                    "Under the relevant sections of the Act, every person is bound to comply with the statutory provisions strictly as codified by law."}
-                </p>
-              </div>
-
-              {/* Step 2 */}
-              <div className="bg-white p-6 rounded-2xl border border-[#CBD5E1] shadow-2xs space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-[#005A9C] text-white text-xs font-black flex items-center justify-center shrink-0">
-                    2
+                )}
+                {caseData.marks && (
+                  <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#FFF3D6] text-[#9A6700]">
+                    {caseData.marks}
                   </span>
-                  <h4 className="text-xs font-bold text-[#005A9C] uppercase tracking-wider">
-                    Step 2: Analysis of Material Facts &amp; Legal Contention
-                  </h4>
-                </div>
-                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed pl-8 whitespace-pre-line">
-                  {caseData.ca_step2_facts || caseData.facts || "Facts breakdown under examination scenario."}
-                </p>
-              </div>
-
-              {/* Step 3 */}
-              <div className="bg-white p-6 rounded-2xl border border-[#CBD5E1] shadow-2xs space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-[#005A9C] text-white text-xs font-black flex items-center justify-center shrink-0">
-                    3
-                  </span>
-                  <h4 className="text-xs font-bold text-[#005A9C] uppercase tracking-wider">
-                    Step 3: Landmark Judicial Precedent &amp; Ratio Decidendi
-                  </h4>
-                </div>
-                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed pl-8 whitespace-pre-line italic">
-                  {caseData.ca_step3_precedent ||
-                    `In ${caseData.title}, the court authoritatively ruled on the ratio decidendi.`}
-                </p>
-              </div>
-
-              {/* Step 4 */}
-              <div className="bg-white p-6 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center shrink-0">
-                    4
-                  </span>
-                  <h4 className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
-                    Step 4: Definitive Legal Conclusion
-                  </h4>
-                </div>
-                <p className="text-xs sm:text-sm text-[#065F46] font-medium leading-relaxed pl-8 whitespace-pre-line">
-                  {caseData.ca_step4_conclusion || "Final legal determination resolving the dispute."}
-                </p>
-              </div>
-            </div>
-
-            {/* ICAI Step Marking Scheme Card */}
-            {caseData.ca_marking_scheme && (
-              <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <Award className="w-4 h-4 text-amber-700" />
-                  <span>Examiner&apos;s Step-Marking Scheme</span>
-                </div>
-                <p className="whitespace-pre-line pl-5 leading-relaxed font-mono text-[11px]">
-                  {caseData.ca_marking_scheme}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ------------------------------------------------------------- */}
-        {/* VIEW 2: CSEET (ICSI) OBJECTIVE, TRAINED DOCTRINE & MCQS       */}
-        {/* ------------------------------------------------------------- */}
-        {activeTab === "cseet" && (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Header info card */}
-            <div className="bg-gradient-to-r from-emerald-50 via-white to-slate-50 p-5 rounded-2xl border border-emerald-200 shadow-2xs flex items-center justify-between gap-4">
-              <div className="space-y-1">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-700 text-white uppercase tracking-wider">
-                  ICSI CSEET • Legal Aptitude Point of View
-                </span>
-                <h3 className="text-base font-bold text-[#0A192F]">
-                  Executive Legal Doctrine &amp; Exam Traps
-                </h3>
-                <p className="text-xs text-[#64748B]">
-                  Designed for objective test speed: fundamental legal doctrines, commonly tested exceptions, and instant practice questions.
-                </p>
-              </div>
-              <BookOpen className="w-8 h-8 text-emerald-600 shrink-0" />
-            </div>
-
-            {/* Core Doctrine Card */}
-            <div className="bg-white p-6 rounded-2xl border border-[#CBD5E1] shadow-2xs space-y-2">
-              <div className="flex items-center gap-2">
-                <Scale className="w-4 h-4 text-emerald-700" />
-                <h4 className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
-                  Fundamental ICSI Legal Doctrine
-                </h4>
-              </div>
-              <p className="text-xs sm:text-sm text-[#334155] leading-relaxed whitespace-pre-line">
-                {caseData.cseet_core_doctrine || caseData.summary}
-              </p>
-            </div>
-
-            {/* ICSI Exam Traps Card */}
-            {caseData.cseet_exam_traps && (
-              <div className="bg-white p-6 rounded-2xl border border-rose-200 bg-rose-50/10 shadow-2xs space-y-2">
-                <div className="flex items-center gap-2 text-rose-700">
-                  <AlertCircle className="w-4 h-4 text-rose-600" />
-                  <h4 className="text-xs font-bold uppercase tracking-wider">
-                    High-Frequency ICSI Traps &amp; Key Exceptions
-                  </h4>
-                </div>
-                <p className="text-xs sm:text-sm text-rose-900 leading-relaxed whitespace-pre-line">
-                  {caseData.cseet_exam_traps}
-                </p>
-              </div>
-            )}
-
-            {/* Interactive CSEET Practice MCQ */}
-            {caseData.cseet_practice_mcq && (
-              <div className="bg-white p-6 rounded-2xl border-2 border-[#BFDBFE] shadow-2xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#005A9C] border border-[#BFDBFE]">
-                    <HelpCircle className="w-3.5 h-3.5" />
-                    <span>CSEET Rapid-Test Drill</span>
-                  </span>
-                  <span className="text-[11px] font-bold text-[#64748B]">
-                    Instant Self-Assessment
-                  </span>
-                </div>
-
-                <p className="text-xs sm:text-sm font-bold text-[#0A192F] leading-snug">
-                  {caseData.cseet_practice_mcq.question}
-                </p>
-
-                <div className="space-y-2">
-                  {caseData.cseet_practice_mcq.options.map((opt, idx) => {
-                    const isSelected = selectedMcqOption === idx;
-                    const isCorrect = idx === caseData.cseet_practice_mcq?.correctIndex;
-
-                    let btnStyle = "bg-slate-50 border-slate-200 hover:bg-slate-100 text-[#0A192F]";
-                    if (isMcqSubmitted) {
-                      if (isCorrect) {
-                        btnStyle = "bg-emerald-50 border-emerald-400 text-emerald-900 font-bold";
-                      } else if (isSelected) {
-                        btnStyle = "bg-rose-50 border-rose-400 text-rose-900";
-                      }
-                    }
-
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleMcqSelect(idx)}
-                        className={`w-full text-left p-3 rounded-xl border text-xs transition-all flex items-start gap-2.5 cursor-pointer ${btnStyle}`}
-                      >
-                        <span className="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 font-bold text-[10px] mt-0.5">
-                          {String.fromCharCode(65 + idx)}
-                        </span>
-                        <span className="leading-relaxed">{opt}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {isMcqSubmitted && (
-                  <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1 animate-in fade-in">
-                    <span className="font-bold flex items-center gap-1 text-[11px] uppercase tracking-wider text-[#005A9C]">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>ICSI Statutory Explanation</span>
-                    </span>
-                    <p className="leading-relaxed pl-5 font-medium">
-                      {caseData.cseet_practice_mcq.explanation}
-                    </p>
-                  </div>
                 )}
               </div>
-            )}
-          </div>
-        )}
 
-        {/* ------------------------------------------------------------- */}
-        {/* VIEW 3: COMPLETE JUDICIAL BREAKDOWN (FACTS & LEGAL ISSUES)     */}
-        {/* ------------------------------------------------------------- */}
-        {activeTab === "judicial" && (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {caseData.facts && (
-                <div className="bg-white p-6 sm:p-7 rounded-2xl border border-[#CBD5E1] shadow-2xs space-y-2">
-                  <h3 className="text-sm font-bold text-[#0A192F] flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#005A9C]" />
-                    <span>Material Dispute Facts</span>
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed whitespace-pre-line">
-                    {caseData.facts}
-                  </p>
-                </div>
-              )}
+              <h1 className="font-heading text-[clamp(1.65rem,3.4vw,2.35rem)] font-extrabold text-[#102347] leading-[1.15] tracking-[-0.02em]">
+                {caseData.title}
+              </h1>
 
-              {caseData.issue && (
-                <div className="bg-white p-6 sm:p-7 rounded-2xl border border-[#CBD5E1] shadow-2xs space-y-2">
-                  <h3 className="text-sm font-bold text-[#0A192F] flex items-center gap-2">
-                    <Scale className="w-4 h-4 text-[#005A9C]" />
-                    <span>Questions of Law Raised</span>
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed whitespace-pre-line">
-                    {caseData.issue}
-                  </p>
+              {caseData.precedent && (
+                <div className="mt-3.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5F9FF] border border-[#DCEBFB] text-[12.5px] font-bold text-[#3E5773]">
+                  <Scale className="w-4 h-4 text-[#D99B26] shrink-0" />
+                  <span>Landmark Precedent Citation: {caseData.precedent}</span>
                 </div>
               )}
             </div>
 
-            {caseData.ruling && (
-              <div className="bg-white p-6 sm:p-7 rounded-2xl border border-[#CBD5E1] shadow-2xs space-y-2">
-                <h3 className="text-sm font-bold text-[#0A192F] flex items-center gap-2">
-                  <Award className="w-4 h-4 text-emerald-600" />
-                  <span>Judicial Ruling &amp; Operative Order</span>
-                </h3>
-                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed whitespace-pre-line">
-                  {caseData.ruling}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Key Takeaways & Exam Anchors Checklist */}
-        {caseData.key_takeaways && caseData.key_takeaways.length > 0 && (
-          <div className="mt-8 bg-white p-6 sm:p-7 rounded-3xl border border-[#CBD5E1] shadow-2xs space-y-3">
-            <h3 className="text-sm font-serif font-bold text-[#0A192F] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#005A9C]" />
-              <span>Exam Summary Anchors (Both CA &amp; CSEET Recall)</span>
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {caseData.key_takeaways.map((point, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#0A192F]"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                  <span className="font-medium leading-relaxed">{point}</span>
-                </div>
-              ))}
+            <div className="hidden md:flex md:col-span-4 justify-end">
+              <Image
+                src="/images/hero/cta-gavel-books.jpg"
+                alt="Judge gavel and law books"
+                width={320}
+                height={240}
+                className="w-48 h-auto object-contain mix-blend-multiply drop-shadow-[0_10px_20px_rgba(16,35,71,0.12)]"
+              />
             </div>
           </div>
-        )}
 
-        {/* Bottom Navigation CTA */}
-        <div className="mt-10 p-6 rounded-3xl bg-gradient-to-r from-[#005A9C] to-[#0A192F] text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
-          <div className="space-y-1 text-center sm:text-left">
-            <h4 className="text-base font-bold">
-              Ready to Master More Landmark Precedents?
-            </h4>
-            <p className="text-xs text-blue-100">
-              Explore our full digital library with chapter-wise notes and 3 weekly solved cases.
+          {/* Core Legal Ratio Decidendi Highlight Box */}
+          <div className="mt-6 p-4 sm:p-5 rounded-[18px] bg-[#E8F3FF] border border-[#CFE4FB]">
+            <span className="block font-heading text-[11.5px] font-extrabold uppercase tracking-wider text-[#1E56A0] mb-1.5">
+              Core Legal Ratio Decidendi
+            </span>
+            <p className="text-[14.5px] sm:text-[15.5px] text-[#102347] leading-[1.6] font-semibold">
+              {caseData.summary}
             </p>
           </div>
-          <Link
-            href="/case-studies"
-            className="px-5 py-2.5 rounded-full bg-white text-[#005A9C] text-xs font-bold hover:bg-blue-50 transition-all flex items-center gap-1.5 shrink-0 shadow-xs"
-          >
-            <span>Browse All Case Studies</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
+        </section>
+
+        {/* Four Clearly Separated Numbered Reading Sections */}
+        <div className="space-y-4 mb-6">
+          {steps.map((step) => (
+            <section
+              key={step.num}
+              className="bg-white rounded-[22px] border border-[#DCEBFB] shadow-[0_10px_28px_-12px_rgba(16,35,71,0.09)] p-5 sm:p-7 flex items-start gap-4 sm:gap-5"
+            >
+              <div
+                aria-hidden="true"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#1E56A0] text-white font-heading font-extrabold text-sm sm:text-base flex items-center justify-center shrink-0 mt-0.5 shadow-xs"
+              >
+                {step.num}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-heading text-[17px] sm:text-[19px] font-extrabold text-[#102347] leading-snug">
+                  {step.title}
+                </h2>
+                <p className="mt-2 text-[14.5px] sm:text-[15.5px] text-[#3E5773] leading-[1.7] font-medium whitespace-pre-line">
+                  {step.body}
+                </p>
+              </div>
+            </section>
+          ))}
         </div>
+
+        {/* Three Compact Learning Cards */}
+        <section aria-label="Learning Highlights" className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 mb-8">
+          <div className="rounded-[22px] bg-[#E8F3FF] border border-[#CFE4FB] p-5 shadow-2xs">
+            <h3 className="font-heading text-[15.5px] font-extrabold text-[#102347] flex items-center gap-2 mb-3">
+              <Lightbulb className="w-4 h-4 text-[#D99B26] shrink-0" />
+              <span>Key Legal Principles</span>
+            </h3>
+            <ul className="space-y-2">
+              {principlesList.map((item) => (
+                <li key={item} className="flex items-start gap-2 text-[13px] text-[#284261] font-semibold">
+                  <Check className="w-4 h-4 text-[#1E56A0] shrink-0 mt-0.5" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-[22px] bg-[#FFF7DF] border border-[#F5E4AF] p-5 shadow-2xs">
+            <h3 className="font-heading text-[15.5px] font-extrabold text-[#102347] flex items-center gap-2 mb-3">
+              <Star className="w-4 h-4 text-[#D99B26] fill-[#D99B26] shrink-0" />
+              <span>Important Takeaways</span>
+            </h3>
+            <ul className="space-y-2">
+              {takeawaysList.map((point, idx) => (
+                <li key={idx} className="flex items-start gap-2 text-[13px] text-[#4D3B12] font-semibold leading-snug">
+                  <Check className="w-4 h-4 text-[#1D6B37] shrink-0 mt-0.5" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-[22px] bg-[#E8F3FF] border border-[#CFE4FB] p-5 shadow-2xs">
+            <h3 className="font-heading text-[15.5px] font-extrabold text-[#102347] flex items-center gap-2 mb-3">
+              <GraduationCap className="w-4 h-4 text-[#102347] shrink-0" />
+              <span>Exam Preparation</span>
+            </h3>
+            <ul className="space-y-2">
+              {examPrepItems.map((item) => (
+                <li key={item} className="flex items-start gap-2 text-[13px] text-[#284261] font-semibold leading-snug">
+                  <Check className="w-4 h-4 text-[#1E56A0] shrink-0 mt-0.5" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Promotional CTA Banner: Keep Learning. Keep Growing. */}
+        <section className="relative overflow-hidden rounded-[26px] sm:rounded-[30px] bg-gradient-to-r from-[#DCEEFF] via-[#E8F4FF] to-[#D6EBFF] border border-white shadow-[0_18px_42px_-14px_rgba(16,35,71,0.12)] px-6 py-8 sm:px-10 sm:py-10">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 items-center gap-6">
+            <div className="md:col-span-8 text-center md:text-left flex flex-col items-center md:items-start">
+              <h2 className="font-heading font-extrabold text-[clamp(1.6rem,3vw,2.15rem)] leading-[1.15] text-[#102347]">
+                Keep Learning. Keep Growing.
+              </h2>
+              <p className="mt-2.5 text-[14.5px] sm:text-[15.5px] text-[#3E5773] leading-relaxed font-medium max-w-[460px]">
+                Explore more landmark judgments and strengthen your legal understanding with The Law Kaksha.
+              </p>
+              <div className="mt-5">
+                <Button href="/case-studies" variant="primary" size="lg">
+                  <span>Explore More Case Studies</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="hidden md:flex md:col-span-4 justify-end">
+              <Image
+                src="/images/hero/cta-gavel-books.jpg"
+                alt="3D wooden judge gavel, law books, and golden balance scale"
+                width={320}
+                height={240}
+                className="w-52 h-auto rounded-2xl object-contain mix-blend-multiply drop-shadow-[0_12px_22px_rgba(16,35,71,0.14)]"
+              />
+            </div>
+          </div>
+        </section>
       </main>
 
       <Footer />
+      <FloatingWhatsAppSupport />
     </div>
   );
 }
