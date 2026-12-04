@@ -25,7 +25,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   Sparkles,
-  Zap,
 } from "lucide-react";
 
 export interface CourseRecord {
@@ -3018,112 +3017,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 </div>
               )}
 
-              {/* STEP 1: TARGET COURSE & STRUCTURE */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <span className="w-4 h-4 rounded-full bg-slate-800 text-white text-[9px] flex items-center justify-center font-black">1</span>
-                    Target Course &amp; Placement
-                  </span>
-                  <span className="text-[10px] text-slate-500 font-medium">Auto-creates chapters if none exist</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {/* Course Selector */}
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Course *</label>
-                    <select
-                      value={targetCourseId}
-                      onChange={(e) => handleCourseChangeInModal(e.target.value)}
-                      className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                      required
-                    >
-                      {courses.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Act / Subject Selector */}
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                      <span>Act / Subject *</span>
-                      {loadingUploadActs && <Loader2 className="w-3 h-3 animate-spin text-slate-400" />}
-                    </label>
-                    <select
-                      value={targetActId}
-                      onChange={(e) => handleActChangeInModal(e.target.value)}
-                      className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                    >
-                      {uploadActsList.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.title}
-                        </option>
-                      ))}
-                      <option value="__new_act__">+ New Act / Subject...</option>
-                    </select>
-                  </div>
-
-                  {/* Unit / Chapter Selector */}
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                      <span>Unit / Chapter *</span>
-                      {loadingUploadUnits && <Loader2 className="w-3 h-3 animate-spin text-slate-400" />}
-                    </label>
-                    <select
-                      value={targetUnitId}
-                      onChange={(e) => handleUnitChangeInModal(e.target.value)}
-                      disabled={targetActId === "__new_act__"}
-                      className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400"
-                    >
-                      {uploadUnitsList.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.title}
-                        </option>
-                      ))}
-                      <option value="__new_unit__">+ New Unit / Chapter...</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Inline Creation Inputs if needed */}
-                {(creatingActInline || creatingUnitInline) && (
-                  <div className="pt-2 border-t border-slate-200/60 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {creatingActInline && (
-                      <div>
-                        <label className="block font-semibold text-emerald-800 mb-1">
-                          New Act Name <span className="text-slate-400 font-normal">(Auto-creates)</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={inlineActName}
-                          onChange={(e) => setInlineActName(e.target.value)}
-                          placeholder="e.g. Indian Contract Act, 1872"
-                          className="w-full p-3 sm:p-2.5 rounded-xl border border-emerald-300 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                        />
-                      </div>
-                    )}
-                    {creatingUnitInline && (
-                      <div>
-                        <label className="block font-semibold text-emerald-800 mb-1">
-                          New Chapter Name <span className="text-slate-400 font-normal">(Auto-creates)</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={inlineUnitName}
-                          onChange={(e) => setInlineUnitName(e.target.value)}
-                          placeholder="e.g. Unit 1: Nature of Contracts"
-                          className="w-full p-3 sm:p-2.5 rounded-xl border border-emerald-300 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* STEP 2: PDF UPLOAD ZONE (TOUCH & MOBILE FRIENDLY) */}
+              {/* STEP 1: PICK YOUR PDF FILE FIRST (EASIEST FLOW) */}
               <div>
                 <input
                   type="file"
@@ -3134,16 +3028,16 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 />
 
                 <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5 mb-2">
-                  <span className="w-4 h-4 rounded-full bg-slate-800 text-white text-[9px] flex items-center justify-center font-black">2</span>
-                  Select &amp; Upload PDF File *
+                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-black">1</span>
+                  Pick Your PDF File *
                 </span>
 
                 {pdfUploadProgress ? (
                   <div className="border border-emerald-200 bg-emerald-50/70 rounded-2xl p-6 text-center space-y-3">
                     <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto" />
                     <div>
-                      <p className="font-bold text-slate-800 text-sm">Uploading &amp; Securing PDF to Cloud...</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">Dual-syncing to Cloudinary CDN &amp; MongoDB Atlas GridFS storage.</p>
+                      <p className="font-bold text-slate-800 text-sm">Uploading &amp; Securing PDF...</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Please wait a moment while we save your file.</p>
                     </div>
                   </div>
                 ) : pdfUploadedPublicId ? (
@@ -3167,7 +3061,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                     <button
                       type="button"
                       onClick={() => simplifiedFileInputRef.current?.click()}
-                      className="px-3.5 py-2 rounded-xl border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                      className="px-3.5 py-2 min-h-[40px] rounded-xl border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
                     >
                       Change File
                     </button>
@@ -3175,43 +3069,168 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 ) : (
                   <div
                     onClick={() => simplifiedFileInputRef.current?.click()}
-                    className="border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 hover:bg-emerald-50/80 rounded-2xl p-6 sm:p-7 text-center cursor-pointer transition-all group active:scale-[0.99]"
+                    className="border-2 border-dashed border-emerald-400 hover:border-emerald-600 bg-emerald-50/50 hover:bg-emerald-50/90 rounded-2xl p-6 sm:p-7 text-center cursor-pointer transition-all group active:scale-[0.99]"
                   >
                     <div className="w-12 h-12 rounded-2xl bg-white shadow-sm border border-emerald-200/80 text-emerald-600 group-hover:scale-105 transition-transform flex items-center justify-center mx-auto mb-2.5">
                       <UploadCloud className="w-6 h-6" />
                     </div>
-                    <p className="font-bold text-slate-900 text-xs sm:text-sm">
-                      Choose PDF from Phone, Drive, or Computer
+                    <p className="font-bold text-slate-900 text-sm">
+                      Tap Here to Choose PDF from Phone or Computer
                     </p>
                     <p className="text-[11px] text-slate-500 mt-1 max-w-sm mx-auto">
-                      Tap here to pick any study note or question bank. Course, act, and title will auto-fill automatically.
+                      We will automatically fill the title, course, and subject from your file name.
                     </p>
                   </div>
                 )}
               </div>
 
-              {/* STEP 3: DOCUMENT METADATA */}
+              {/* STEP 2: WHERE SHOULD THIS PDF GO? */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                    <span className="w-5 h-5 rounded-full bg-slate-800 text-white text-[10px] flex items-center justify-center font-black">2</span>
+                    Where Should It Go?
+                  </span>
+                  <span className="text-[10px] text-slate-500 font-medium">Already selected — change only if needed</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Course Selector */}
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Course *</label>
+                    <select
+                      value={targetCourseId}
+                      onChange={(e) => handleCourseChangeInModal(e.target.value)}
+                      className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                      required
+                    >
+                      {courses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Subject / Act Selector */}
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                      <span>Subject / Act *</span>
+                      {loadingUploadActs && <Loader2 className="w-3 h-3 animate-spin text-slate-400" />}
+                    </label>
+                    <select
+                      value={targetActId}
+                      onChange={(e) => handleActChangeInModal(e.target.value)}
+                      className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    >
+                      {uploadActsList.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.title}
+                        </option>
+                      ))}
+                      <option value="__new_act__">+ Create New Subject...</option>
+                    </select>
+                  </div>
+
+                  {/* Chapter / Unit Selector */}
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                      <span>Chapter / Unit *</span>
+                      {loadingUploadUnits && <Loader2 className="w-3 h-3 animate-spin text-slate-400" />}
+                    </label>
+                    <select
+                      value={targetUnitId}
+                      onChange={(e) => handleUnitChangeInModal(e.target.value)}
+                      disabled={targetActId === "__new_act__"}
+                      className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 disabled:bg-slate-100 disabled:text-slate-400"
+                    >
+                      {uploadUnitsList.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.title}
+                        </option>
+                      ))}
+                      <option value="__new_unit__">+ Create New Chapter...</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Live Destination Summary Pill */}
+                <div className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-600 flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold text-slate-800">Saving into:</span>
+                  <span className="font-semibold text-emerald-700">
+                    {courses.find((c) => c.id === targetCourseId)?.title || "Selected Course"}
+                  </span>
+                  <span className="text-slate-400">&rarr;</span>
+                  <span className="font-semibold text-slate-800">
+                    {creatingActInline
+                      ? inlineActName.trim() || "New Subject"
+                      : uploadActsList.find((a) => a.id === targetActId)?.title || "General Subject Modules"}
+                  </span>
+                  <span className="text-slate-400">&rarr;</span>
+                  <span className="font-semibold text-slate-800">
+                    {creatingUnitInline
+                      ? inlineUnitName.trim() || "New Chapter"
+                      : uploadUnitsList.find((u) => u.id === targetUnitId)?.title || "Unit 1 - Core Notes"}
+                  </span>
+                </div>
+
+                {/* Inline Creation Inputs if needed */}
+                {(creatingActInline || creatingUnitInline) && (
+                  <div className="pt-2 border-t border-slate-200/60 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {creatingActInline && (
+                      <div>
+                        <label className="block font-semibold text-emerald-800 mb-1">
+                          New Subject / Act Name
+                        </label>
+                        <input
+                          type="text"
+                          value={inlineActName}
+                          onChange={(e) => setInlineActName(e.target.value)}
+                          placeholder="e.g. Indian Contract Act, 1872"
+                          className="w-full p-3 sm:p-2.5 rounded-xl border border-emerald-300 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        />
+                      </div>
+                    )}
+                    {creatingUnitInline && (
+                      <div>
+                        <label className="block font-semibold text-emerald-800 mb-1">
+                          New Chapter / Unit Name
+                        </label>
+                        <input
+                          type="text"
+                          value={inlineUnitName}
+                          onChange={(e) => setInlineUnitName(e.target.value)}
+                          placeholder="e.g. Unit 1: Nature of Contracts"
+                          className="w-full p-3 sm:p-2.5 rounded-xl border border-emerald-300 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* STEP 3: NAME & PUBLISH */}
               <div className="space-y-3 pt-1">
                 <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-slate-800 text-white text-[9px] flex items-center justify-center font-black">3</span>
-                  Document Details &amp; Settings
+                  <span className="w-5 h-5 rounded-full bg-slate-800 text-white text-[10px] flex items-center justify-center font-black">3</span>
+                  Name &amp; Publish
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="block font-semibold text-slate-700 mb-1">Document Title *</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Title Shown to Students *</label>
                     <input
                       type="text"
                       value={pdfTitle}
                       onChange={(e) => setPdfTitle(e.target.value)}
-                      placeholder="e.g. Chapter 1: Comprehensive Study Notes &amp; Analysis"
+                      placeholder="e.g. Chapter 1: Study Notes"
                       className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Material Type</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Type</label>
                     <select
                       value={pdfContentType}
                       onChange={(e) => setPdfContentType(e.target.value as ContentItemRecord["type"])}
@@ -3227,84 +3246,103 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                   </div>
                 </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Description (Optional)</label>
-                  <textarea
-                    rows={2}
-                    value={pdfDescription}
-                    onChange={(e) => setPdfDescription(e.target.value)}
-                    placeholder="Short summary, covered ICAI sections, or chapter keywords..."
-                    className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                <label className="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer select-none">
+                  <div>
+                    <span className="font-bold text-slate-900 text-xs">Make Live for Students Immediately</span>
+                    <p className="text-[10px] text-slate-500">Turn off only if you want to save as a hidden draft.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={pdfIsPublished}
+                    onChange={(e) => setPdfIsPublished(e.target.checked)}
+                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
                   />
-                </div>
+                </label>
 
-                {/* Free Sample & Publish Options */}
-                <div className="p-3 sm:p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={pdfIsSample}
-                      onChange={(e) => setPdfIsSample(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
-                    />
+                {/* Optional Extras Collapsed by Default */}
+                <details className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">
+                  <summary className="cursor-pointer font-semibold text-slate-700 text-xs select-none">
+                    Optional: Add Description or Free Sample Preview Pages
+                  </summary>
+                  <div className="mt-3 space-y-3 pt-2 border-t border-slate-200/70">
                     <div>
-                      <span className="font-semibold text-slate-800 text-xs">Allow Free Sample Preview</span>
-                      <p className="text-[10px] text-slate-500">Unregistered visitors can preview selected pages.</p>
-                    </div>
-                  </label>
-
-                  {pdfIsSample && (
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-slate-600 text-[11px]">Pages:</span>
-                      <input
-                        type="text"
-                        value={pdfSamplePages}
-                        onChange={(e) => setPdfSamplePages(e.target.value)}
-                        placeholder="1-5"
-                        className="w-16 p-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono text-base sm:text-xs focus:outline-none focus:border-emerald-500"
+                      <label className="block font-semibold text-slate-700 mb-1">Short Description</label>
+                      <textarea
+                        rows={2}
+                        value={pdfDescription}
+                        onChange={(e) => setPdfDescription(e.target.value)}
+                        placeholder="Short summary or chapter keywords..."
+                        className="w-full p-3 sm:p-2.5 rounded-xl border border-slate-200 bg-white font-medium text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                       />
                     </div>
-                  )}
 
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={pdfIsPublished}
-                      onChange={(e) => setPdfIsPublished(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
-                    />
-                    <span className="font-semibold text-slate-800 text-xs">Publish Immediately</span>
-                  </label>
-                </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={pdfIsSample}
+                          onChange={(e) => setPdfIsSample(e.target.checked)}
+                          className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
+                        />
+                        <div>
+                          <span className="font-semibold text-slate-800 text-xs">Allow Free Sample Preview</span>
+                          <p className="text-[10px] text-slate-500">Visitors can preview selected pages before buying.</p>
+                        </div>
+                      </label>
+
+                      {pdfIsSample && (
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-slate-600 text-[11px]">Pages:</span>
+                          <input
+                            type="text"
+                            value={pdfSamplePages}
+                            onChange={(e) => setPdfSamplePages(e.target.value)}
+                            placeholder="1-5"
+                            className="w-16 p-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono text-base sm:text-xs focus:outline-none focus:border-emerald-500"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </details>
               </div>
             </div>
 
-            {/* 3. PINNED FOOTER (WITH MOBILE SAFE AREA SPACING) */}
-            <div className="p-3.5 sm:px-6 border-t border-slate-100 bg-slate-50/95 backdrop-blur flex items-center justify-end gap-2.5 shrink-0 pb-safe">
-              <button
-                type="button"
-                onClick={() => setSimplifiedUploadOpen(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer transition-colors text-xs"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={pdfSaving || pdfUploadProgress || (!pdfUploadedPublicId && !pdfUploadFile) || !pdfTitle.trim()}
-                className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 disabled:hover:bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 shadow-md hover:shadow transition-all cursor-pointer text-xs"
-              >
-                {pdfSaving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Publishing PDF...</span>
-                  </>
-                ) : (
-                  <>
-                    <UploadCloud className="w-4 h-4" />
-                    <span>Upload &amp; Publish PDF</span>
-                  </>
-                )}
-              </button>
+            {/* 3. PINNED FOOTER (WITH CLEAR GUIDANCE & MOBILE SAFE AREA SPACING) */}
+            <div className="p-3.5 sm:px-6 border-t border-slate-100 bg-slate-50/95 backdrop-blur flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0 pb-safe">
+              <div className="text-[11px] font-medium text-slate-500">
+                {!pdfUploadedPublicId && !pdfUploadFile
+                  ? "Step 1: Choose a PDF file above to unlock publish."
+                  : !pdfTitle.trim()
+                    ? "Step 3: Enter a title for your PDF."
+                    : "Ready to publish!"}
+              </div>
+              <div className="flex items-center justify-end gap-2.5 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setSimplifiedUploadOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer transition-colors text-xs"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={pdfSaving || pdfUploadProgress || (!pdfUploadedPublicId && !pdfUploadFile) || !pdfTitle.trim()}
+                  className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 disabled:hover:bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 shadow-md hover:shadow transition-all cursor-pointer text-xs"
+                >
+                  {pdfSaving ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Publishing PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud className="w-4 h-4" />
+                      <span>Upload &amp; Publish PDF</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </form>
         </div>,
