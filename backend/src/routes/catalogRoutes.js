@@ -1071,68 +1071,27 @@ router.get("/offers", async (req, res) => {
   }
 });
 
-// GET /api/case-studies — Published legal case studies (A6, B8)
+// GET /api/case-studies — Published legal case studies for Main Website (/case-studies)
 router.get("/case-studies", async (req, res) => {
   try {
-    const forDashboard = req.query.dashboard === "true";
     const caseStudiesTable = Database.table("case_studies");
     let caseStudies = caseStudiesTable.find((c) => {
       if (c.is_published === false) return false;
-      if (forDashboard) return c.show_on_dashboard !== false;
       return c.show_on_website !== false;
     });
 
     if (isConnected()) {
       try {
         const CaseStudy = require("../models/CaseStudy");
-        const filter = { is_published: true };
-        if (forDashboard) filter.show_on_dashboard = true;
-        else filter.show_on_website = true;
-        const mongoCases = await CaseStudy.find(filter).lean();
+        const mongoCases = await CaseStudy.find({
+          is_published: true,
+          show_on_website: true,
+        }).lean();
         if (mongoCases && mongoCases.length > 0) caseStudies = mongoCases;
       } catch (_) {}
     }
 
-    if (!caseStudies || caseStudies.length === 0) {
-      if (isConnected()) {
-        try {
-          const WeeklyCase = require("../models/WeeklyCase");
-          const wCases = await WeeklyCase.find().lean();
-          if (wCases && wCases.length > 0) {
-            caseStudies = wCases.map((w) => ({
-              id: w.id,
-              slug: w.slug || w.title?.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || w.id,
-              title: w.title,
-              subject: w.subject || "The Indian Contract Act, 1872",
-              summary: w.scenario || w.summary || "",
-              badge: w.badge || "ICAI FAVORITE",
-              marks: w.marks || "6 Marks Model Case",
-              precedent: w.precedent || "",
-              created_at: w.createdAt,
-            }));
-          }
-        } catch (_) {}
-      }
-      if (!caseStudies || caseStudies.length === 0) {
-        const wTable = Database.table("weekly_cases");
-        const localW = wTable.find();
-        if (localW && localW.length > 0) {
-          caseStudies = localW.map((w) => ({
-            id: w.id,
-            slug: w.slug || w.title?.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || w.id,
-            title: w.title,
-            subject: w.subject || "The Indian Contract Act, 1872",
-            summary: w.scenario || w.summary || "",
-            badge: w.badge || "ICAI FAVORITE",
-            marks: w.marks || "6 Marks Model Case",
-            precedent: w.precedent || "",
-            created_at: w.createdAt,
-          }));
-        }
-      }
-    }
-
-    // Fallback to active weekly cases from Curriculum Automation Engine
+    // Fallback to static Curriculum Automation Engine vault when no website case studies exist
     if (!caseStudies || caseStudies.length === 0) {
       const autoWeekly = await getAutomatedWeeklyCases();
       if (autoWeekly && Array.isArray(autoWeekly.cases) && autoWeekly.cases.length > 0) {

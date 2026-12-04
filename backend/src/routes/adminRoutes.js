@@ -248,35 +248,16 @@ router.post("/admin/cases", async (req, res) => {
       courseId: req.body.courseId || "course-ca-foundation",
     };
 
-    const caseStudyData = {
-      id: payload.id,
-      slug: payload.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || payload.id,
-      title: payload.title,
-      summary: payload.scenario || "",
-      content: payload.scenario + "\n\n### Model Answer:\n" + payload.modelAnswer + (payload.precedent ? "\n\n### Precedent:\n" + payload.precedent : ""),
-      act_name: payload.badge || payload.subject || "Contract Act",
-      marks_weight: parseInt(payload.marks, 10) || 6,
-      show_on_website: true,
-      show_on_dashboard: true,
-      is_published: true,
-    };
-
     if (isConnected()) {
       const created = await WeeklyCase.findOneAndUpdate({ id: payload.id }, payload, {
         upsert: true,
         new: true,
       });
-      try {
-        const CaseStudy = require("../models/CaseStudy");
-        await CaseStudy.findOneAndUpdate({ id: payload.id }, caseStudyData, { upsert: true });
-      } catch (_) {}
       Database.table("weekly_cases").insert(payload);
-      Database.table("case_studies").insert(caseStudyData);
       return res.status(201).json({ success: true, source: "mongodb_atlas", caseStudy: created });
     }
 
     const created = Database.table("weekly_cases").insert(payload);
-    Database.table("case_studies").insert(caseStudyData);
     res.status(201).json({ success: true, source: "local_cache", caseStudy: created });
   } catch (err) {
     res.status(500).json({ success: false, message: "Error creating case." });
@@ -289,21 +270,11 @@ router.put("/admin/cases/:id", async (req, res) => {
     if (isConnected()) {
       const updated = await WeeklyCase.findOneAndUpdate({ id }, req.body, { new: true });
       if (!updated) return res.status(404).json({ success: false, message: "Case study not found." });
-      try {
-        const CaseStudy = require("../models/CaseStudy");
-        await CaseStudy.findOneAndUpdate({ id }, {
-          ...(req.body.title ? { title: req.body.title } : {}),
-          ...(req.body.scenario ? { summary: req.body.scenario } : {}),
-          ...(req.body.badge ? { act_name: req.body.badge } : {}),
-        });
-      } catch (_) {}
       Database.table("weekly_cases").update(id, req.body);
-      Database.table("case_studies").update(id, req.body);
       return res.status(200).json({ success: true, source: "mongodb_atlas", caseStudy: updated });
     }
     const updated = Database.table("weekly_cases").update(id, req.body);
     if (!updated) return res.status(404).json({ success: false, message: "Case study not found." });
-    Database.table("case_studies").update(id, req.body);
     res.status(200).json({ success: true, caseStudy: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: "Error updating case." });
@@ -315,16 +286,10 @@ router.delete("/admin/cases/:id", async (req, res) => {
     const id = req.params.id;
     if (isConnected()) {
       await WeeklyCase.deleteOne({ id });
-      try {
-        const CaseStudy = require("../models/CaseStudy");
-        await CaseStudy.deleteOne({ id });
-      } catch (_) {}
       Database.table("weekly_cases").delete(id);
-      Database.table("case_studies").delete(id);
       return res.status(200).json({ success: true, source: "mongodb_atlas" });
     }
     const success = Database.table("weekly_cases").delete(id);
-    Database.table("case_studies").delete(id);
     res.status(200).json({ success });
   } catch (err) {
     res.status(500).json({ success: false, message: "Error deleting case." });
@@ -2371,7 +2336,7 @@ router.post("/admin/case-studies", async (req, res) => {
       key_takeaways: Array.isArray(payload.key_takeaways) ? payload.key_takeaways : [],
       cover_image: payload.cover_image || "/assets/ca-cs-hero-books-sharp.png",
       show_on_website: payload.show_on_website !== false,
-      show_on_dashboard: Boolean(payload.show_on_dashboard),
+      show_on_dashboard: false,
       is_published: payload.is_published !== false,
     };
 

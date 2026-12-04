@@ -744,20 +744,20 @@ router.get("/calendar", requireAuth, async (req, res) => {
   }
 });
 
-// GET /api/student/case-studies — Case studies for student dashboard (C7)
+// GET /api/student/case-studies — Weekly cases strictly for Student Dashboard (isolated from Website Case Studies)
 router.get("/case-studies", requireAuth, async (req, res) => {
   try {
     let caseStudies = [];
     if (isConnected()) {
       try {
-        const CaseStudy = require("../models/CaseStudy");
-        caseStudies = await CaseStudy.find({ is_published: true, show_on_dashboard: true }).lean();
+        const WeeklyCase = require("../models/WeeklyCase");
+        caseStudies = await WeeklyCase.find().sort({ createdAt: 1 }).lean();
       } catch (_) {}
     }
 
     if (!caseStudies || caseStudies.length === 0) {
-      const caseStudiesTable = Database.table("case_studies");
-      caseStudies = caseStudiesTable.find((c) => c.is_published !== false && c.show_on_dashboard !== false);
+      const weeklyTable = Database.table("weekly_cases");
+      caseStudies = weeklyTable ? weeklyTable.find() : [];
     }
 
     if (!caseStudies || caseStudies.length === 0) {
