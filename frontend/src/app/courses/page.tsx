@@ -2,7 +2,6 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/features/landing/components/Footer";
 import { CoursesHero } from "@/features/courses/components/CoursesHero";
 import { CourseCatalogGrid } from "@/features/courses/components/CourseCatalogGrid";
-import { ReadingVaultSection } from "@/features/courses/components/ReadingVaultSection";
 import { FloatingWhatsAppSupport } from "@/components/FloatingWhatsAppSupport";
 
 export default function CoursesPage() {
@@ -14,7 +13,6 @@ export default function CoursesPage() {
       <main>
         <CoursesHero />
         <CourseCatalogGrid />
-        <ReadingVaultSection />
       </main>
       <Footer />
       <FloatingWhatsAppSupport />

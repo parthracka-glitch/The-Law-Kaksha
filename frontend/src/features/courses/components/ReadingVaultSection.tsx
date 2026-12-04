@@ -7,10 +7,10 @@ import { SecurePdfReader } from "@/components/SecurePdfReader";
 import { VAULT_SAMPLES, type VaultSampleItem } from "../data/catalog";
 
 const SAMPLE_PDF_MAP: Record<string, string> = {
-  "v-contract": "/samples/Unit 1 - Nature of Contracts.pdf",
-  "v-soga": "/samples/SOGA Unit 1 .pdf",
-  "v-qbank": "/samples/Question Bank Part 1- Sample Copy.pdf",
-  "v-cseet": "/samples/Lesson 7 Introduction to Management (Comprehensive Notes).pdf",
+  "sample-contract-u1": "/samples/Unit 1 - Nature of Contracts.pdf",
+  "sample-soga-u1": "/samples/sale-of-goods-unit-1.pdf",
+  "sample-cseet-l7": "/samples/Lesson 7 Introduction to Management (Comprehensive Notes).pdf",
+  "sample-qbank-p1": "/samples/Question Bank Part 1- Sample Copy.pdf",
 };
 
 export function ReadingVaultSection() {

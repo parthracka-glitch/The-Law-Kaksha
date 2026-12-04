@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/Button";
 import { CATALOG_COURSES, type CatalogCourse } from "../data/catalog";
 import { CourseCard3DVisual } from "./CourseCatalogIllustration";
 import { HeroIllustration } from "@/features/landing/components/HeroIllustration";
-import { ReadingVaultSection } from "./ReadingVaultSection";
 
 type DetailTab = "about" | "syllabus" | "learn" | "faqs";
 
@@ -386,9 +385,6 @@ export function CourseDetailView({
           </div>
         </div>
       </section>
-
-      {/* EXPLORE OTHER RESOURCES (ONLINE PDF READING VAULT) */}
-      <ReadingVaultSection />
     </>
   );
 }

@@ -48,6 +48,7 @@ const COURSE_LINKS = [
 const NAV_ITEMS = [
   { label: "Home", href: "/" },
   { label: "Courses", href: "/courses", hasDropdown: true },
+  { label: "Sample PDFs", href: "/sample-pdfs" },
   { label: "About", href: "/about" },
   { label: "Reviews", href: "/reviews" },
   { label: "Case Studies", href: "/case-studies" },
