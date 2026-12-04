@@ -263,9 +263,28 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
     });
   }
 
-  // 8. Create Entitlement Record
+  // 8. Create Entitlement Record (detecting renewals and extending 30-day access)
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + accessDays * 86400000);
+  const priorEntitlements = entitlementsTable.find(
+    (e) =>
+      e.order_id !== order.id &&
+      (e.user_id === student.id || (email && e.user_email === email)) &&
+      (e.courseId === primaryCourseId || e.item_id === primaryCourseId)
+  );
+  const isRenewal = priorEntitlements.length > 0;
+  const renewalCount = priorEntitlements.length;
+
+  // If renewing while an existing pass is still active, extend from its expiry; otherwise 30 days from now
+  let baseDate = now;
+  if (isRenewal) {
+    const latestPrior = [...priorEntitlements].sort(
+      (a, b) => new Date(b.expires_at || 0).getTime() - new Date(a.expires_at || 0).getTime()
+    )[0];
+    if (latestPrior?.expires_at && new Date(latestPrior.expires_at) > now && latestPrior.status === "active") {
+      baseDate = new Date(latestPrior.expires_at);
+    }
+  }
+  const expiresAt = new Date(baseDate.getTime() + accessDays * 86400000);
 
   const entitlement = entitlementsTable.insert({
     id: `ent-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
@@ -281,11 +300,14 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
     granted_by: grantedBy,
   });
 
-  // 9. Update Order to COMPLETED / paid
+  // 9. Update Order to COMPLETED / paid with renewal & expiry metadata
   ordersTable.update(order.id, {
     status: "COMPLETED",
     gateway_payment_id: paymentId,
     entitlement_id: entitlement.id,
+    is_renewal: isRenewal,
+    renewal_count: renewalCount,
+    expires_at: expiresAt.toISOString(),
     updated_at: new Date().toISOString(),
   });
   order = ordersTable.findById(order.id);
@@ -353,6 +375,9 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
             $set: {
               status: "COMPLETED",
               payment_id: paymentId,
+              is_renewal: isRenewal,
+              renewal_count: renewalCount,
+              expires_at: expiresAt,
             },
           }
         ),

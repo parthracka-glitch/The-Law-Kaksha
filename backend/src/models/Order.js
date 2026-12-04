@@ -33,6 +33,10 @@ const OrderSchema = new mongoose.Schema(
     },
     payment_id: { type: String, default: "" },
     gateway_order_id: { type: String, default: "" },
+    // Renewal & 30-day expiry tracking
+    is_renewal: { type: Boolean, default: false },
+    renewal_count: { type: Number, default: 0 },
+    expires_at: { type: Date },
     // Backwards compatibility aliases
     orderId: { type: String },
     studentId: { type: String },

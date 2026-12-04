@@ -14,6 +14,9 @@ export interface StudentCourseProgressItem {
   progressPercent: number;
   pdfUrl: string;
   isUnlocked: boolean;
+  isExpired?: boolean;
+  expiresAt?: string;
+  daysRemaining?: number | null;
   category: "ca" | "cs";
   accentColor?: string;
   iconArt?: "contracts" | "saleOfGoods" | "partnership" | "companies" | "llp" | "negotiable" | "management";
@@ -22,6 +25,7 @@ export interface StudentCourseProgressItem {
 interface StudentMyCoursesListProps {
   courses: StudentCourseProgressItem[];
   onOpenCourse: (course: StudentCourseProgressItem) => void;
+  onRenewCourse?: (course: StudentCourseProgressItem) => void;
   onExploreMore?: () => void;
   showSearchAndFilters?: boolean;
 }
@@ -29,6 +33,7 @@ interface StudentMyCoursesListProps {
 export function StudentMyCoursesList({
   courses,
   onOpenCourse,
+  onRenewCourse,
   onExploreMore,
   showSearchAndFilters = true,
 }: StudentMyCoursesListProps) {
@@ -188,8 +193,12 @@ export function StudentMyCoursesList({
           filteredCourses.map((course) => (
             <div
               key={course.id}
-              onClick={() => onOpenCourse(course)}
-              className="bg-white rounded-2xl border border-[#E7ECF7] p-3 sm:p-3.5 shadow-2xs hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3 group"
+              onClick={() => (course.isExpired && onRenewCourse ? onRenewCourse(course) : onOpenCourse(course))}
+              className={`rounded-2xl border p-3 sm:p-3.5 shadow-2xs transition-all cursor-pointer flex items-center justify-between gap-3 group ${
+                course.isExpired
+                  ? "bg-rose-50/60 border-rose-200 hover:bg-rose-50"
+                  : "bg-white border-[#E7ECF7] hover:shadow-md"
+              }`}
             >
               {/* Left Side: Thumbnail Artwork */}
               <div className="w-16 sm:w-20 h-14 sm:h-16 shrink-0">
@@ -207,33 +216,45 @@ export function StudentMyCoursesList({
                   </span>
                 </div>
 
-                {/* Progress Bar & Percentage */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px] font-semibold text-[#1C2A4F]">
-                    <div className="w-full bg-[#DCE6F8] rounded-full h-1.5 overflow-hidden mr-2">
-                      <div
-                        className="bg-gradient-to-r from-[#2F55E8] to-[#4F80F7] h-full rounded-full transition-all duration-500"
-                        style={{ width: `${course.progressPercent > 0 ? Math.max(4, course.progressPercent) : 0}%` }}
-                      />
-                    </div>
-                    <span className="shrink-0">{course.progressPercent}%</span>
+                {course.isExpired ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-200">
+                      <Lock className="w-2.5 h-2.5" />
+                      Expired{course.expiresAt ? ` on ${new Date(course.expiresAt).toLocaleDateString("en-IN")}` : ""} • Renewal Required
+                    </span>
+                    <span className="text-[10px] font-bold text-[#005A9C] underline">
+                      Renew Course (30 Days) &rarr;
+                    </span>
                   </div>
+                ) : (
+                  /* Progress Bar & Percentage */
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-[#1C2A4F]">
+                      <div className="w-full bg-[#DCE6F8] rounded-full h-1.5 overflow-hidden mr-2">
+                        <div
+                          className="bg-gradient-to-r from-[#2F55E8] to-[#4F80F7] h-full rounded-full transition-all duration-500"
+                          style={{ width: `${course.progressPercent > 0 ? Math.max(4, course.progressPercent) : 0}%` }}
+                        />
+                      </div>
+                      <span className="shrink-0">{course.progressPercent}%</span>
+                    </div>
 
-                  {/* Lessons counter */}
-                  <div className="flex items-center justify-between gap-2 text-[10px] text-[#5B6788]">
-                    <div className="flex items-center gap-1.5">
-                      <BookOpen className="w-3 h-3 text-[#3558F0]" />
-                      <span>
-                        {course.completedLessons} / {course.totalLessons} Lessons
-                      </span>
+                    {/* Lessons counter */}
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-[#5B6788]">
+                      <div className="flex items-center gap-1.5">
+                        <BookOpen className="w-3 h-3 text-[#3558F0]" />
+                        <span>
+                          {course.completedLessons} / {course.totalLessons} Lessons
+                        </span>
+                      </div>
+                      {!course.isUnlocked && (
+                        <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm border border-amber-200">
+                          <Lock className="w-2.5 h-2.5" /> Sample Preview
+                        </span>
+                      )}
                     </div>
-                    {!course.isUnlocked && (
-                      <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm border border-amber-200">
-                        <Lock className="w-2.5 h-2.5" /> Sample Preview
-                      </span>
-                    )}
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Right: Action Chevron */}

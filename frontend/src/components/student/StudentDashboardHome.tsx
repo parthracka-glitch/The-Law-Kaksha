@@ -216,6 +216,10 @@ interface StudentCoursePayload {
   description?: string;
   price?: number;
   isEnrolled?: boolean;
+  isExpired?: boolean;
+  expiresAt?: string;
+  expiredAt?: string;
+  daysRemaining?: number | null;
   acts?: CourseAct[];
 }
 
@@ -662,7 +666,9 @@ export function StudentDashboardHome({
         courseId.includes("qbank") ||
         courseTitle.includes("question bank");
 
-      const isActuallyEnrolled = isQBankCourse
+      const isActuallyEnrolled = course?.isExpired
+        ? false
+        : isQBankCourse
         ? Boolean(course?.isEnrolled || isQBankUnlocked || purchasedBooks.includes("course-ca-qbank"))
         : Boolean(course?.isEnrolled || (courseCategory === "ca" ? isCaUnlocked : isCsUnlocked));
       if (!isActuallyEnrolled) return;
@@ -696,7 +702,8 @@ export function StudentDashboardHome({
     // Indestructible safety fallback:
     // If student has unlocked CA or CS stream, but studentCourses hasn't loaded acts yet,
     // ensure studentCourseList contains the foundational curriculum chapters so it is never 0/blank!
-    if (items.length === 0 && (activeCourse === "ca" ? isCaUnlocked : isCsUnlocked)) {
+    const hasExpiredStreamCourse = Array.isArray(studentCourses) && studentCourses.some((c) => c?.isExpired);
+    if (items.length === 0 && !hasExpiredStreamCourse && (activeCourse === "ca" ? isCaUnlocked : isCsUnlocked)) {
       if (activeCourse === "ca") {
         const caDefaults: StudentCourseProgressItem[] = [
           {
@@ -976,6 +983,67 @@ export function StudentDashboardHome({
             </button>
           </div>
         </div>
+
+        {Array.isArray(studentCourses) && studentCourses.some((c) => c?.isExpired) && (
+          <div className="bg-gradient-to-r from-rose-50 via-amber-50/70 to-white border border-rose-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-extrabold uppercase tracking-wider">
+                  <Lock className="w-3 h-3" />
+                  1-Month Course Pass Expired
+                </div>
+                <h4 className="text-sm sm:text-base font-extrabold text-[#13264F]">
+                  Renew Your Course Pass to Unlock Study Materials
+                </h4>
+                <p className="text-xs text-[#475569] leading-relaxed">
+                  Your 30-day access period has ended. Course chapters, notes, and PDFs are locked until you renew your pass.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {studentCourses
+                .filter((c) => c?.isExpired)
+                .map((expCourse) => {
+                  const expDateStr = expCourse.expiredAt || expCourse.expiresAt;
+                  return (
+                    <div
+                      key={expCourse.id || expCourse.title}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-rose-200/80 rounded-xl p-3"
+                    >
+                      <div>
+                        <p className="text-xs sm:text-sm font-bold text-[#13264F]">
+                          {expCourse.title || "Enrolled Course"}
+                        </p>
+                        <p className="text-[11px] text-rose-700 font-semibold">
+                          Expired{expDateStr ? ` on ${new Date(expDateStr).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}` : ""} • Renewal Required
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          addToCart({
+                            id: expCourse.id || "course-ca-foundation",
+                            title: expCourse.title || "Course Renewal (30 Days)",
+                            format: "pdf",
+                            price: Number(expCourse.price || 99),
+                            originalPrice: Number(expCourse.price || 99),
+                            category: "30-Day Renewal Pass",
+                            badge: "Renewal",
+                          });
+                          setIsCartOpen(true);
+                        }}
+                        className="px-4 py-2.5 rounded-xl bg-[#005A9C] hover:bg-[#004478] text-white text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all shrink-0"
+                      >
+                        <span>Renew Course (30 Days)</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        )}
 
         <StudentMyCoursesList
           courses={studentCourseList}

@@ -127,25 +127,25 @@ export default function OrderSuccessPage() {
     typeof order?.total_amount === "number"
       ? order.total_amount
       : typeof order?.totalAmount === "number"
-      ? order.totalAmount
-      : typeof order?.amount === "number"
-      ? order.amount
-      : typeof order?.total === "number"
-      ? order.total
-      : 0;
+        ? order.totalAmount
+        : typeof order?.amount === "number"
+          ? order.amount
+          : typeof order?.total === "number"
+            ? order.total
+            : 0;
 
   const rawDate = order?.createdAt || order?.created_at || order?.date;
   const formattedDate = rawDate
     ? new Date(rawDate).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
     : new Date().toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
 
   const paymentMethod =
     order?.payment_method ||
@@ -157,20 +157,20 @@ export default function OrderSuccessPage() {
   const lineItems =
     Array.isArray(order?.items) && order.items.length > 0
       ? order.items.map((item) => ({
-          title: item.title || item.name || "Law Kaksha Study Module",
-          quantity: item.quantity || 1,
-          price: typeof item.price === "number" ? item.price : totalPaid,
-        }))
+        title: item.title || item.name || "Law Kaksha Study Module",
+        quantity: item.quantity || 1,
+        price: typeof item.price === "number" ? item.price : totalPaid,
+      }))
       : [
-          {
-            title:
-              order?.activePlanTitle ||
-              order?.item ||
-              "CA Foundation — Paper 2: Business Laws",
-            quantity: 1,
-            price: totalPaid,
-          },
-        ];
+        {
+          title:
+            order?.activePlanTitle ||
+            order?.item ||
+            "CA Foundation — Paper 2: Business Laws",
+          quantity: 1,
+          price: totalPaid,
+        },
+      ];
 
   const primaryCourseTitle = lineItems.map((i) => i.title).join(", ");
 

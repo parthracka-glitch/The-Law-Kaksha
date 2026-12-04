@@ -1221,44 +1221,61 @@ router.get("/my-courses", requireAuth, async (req, res) => {
     if (req.query.email) email = String(req.query.email).toLowerCase().trim();
     if (req.query.studentId) studentId = String(req.query.studentId).trim();
 
-    let activeCourseIds = new Set();
+    const activeCourseIds = new Set();
+    const activeExpiryMap = new Map();
+    const expiredExpiryMap = new Map();
+
+    function recordCourseAccess(courseKey, expiresAtValue, isExpiredFlag) {
+      if (!courseKey) return;
+      const keys = [courseKey];
+      const lower = String(courseKey).toLowerCase();
+      if (lower.includes("ca") || lower.includes("foundation") || lower.includes("vol1")) {
+        keys.push("ca-foundation", "course-ca-foundation", "ca-foundation-paper-2", "course-ca-foundation-sub", "ca-foundation-business-laws");
+      }
+      if (lower.includes("cseet") || lower.includes("vol2")) {
+        keys.push("cseet-business-communication", "course-cseet", "cseet", "course-cseet-sub");
+      }
+      keys.forEach((k) => {
+        if (isExpiredFlag) {
+          const prev = expiredExpiryMap.get(k);
+          if (!prev || (expiresAtValue && new Date(expiresAtValue) > new Date(prev))) {
+            expiredExpiryMap.set(k, expiresAtValue || new Date().toISOString());
+          }
+        } else {
+          activeCourseIds.add(k);
+          if (expiresAtValue) {
+            const prev = activeExpiryMap.get(k);
+            if (!prev || new Date(expiresAtValue) > new Date(prev)) {
+              activeExpiryMap.set(k, expiresAtValue);
+            }
+          }
+        }
+      });
+    }
+
     if (isAdmin && !req.query.email && !req.query.studentId) {
       activeCourseIds.add("*"); // Admin viewing their own dashboard has access to all courses
     }
 
+    const nowDate = new Date();
     if (isConnected()) {
-      // Find active entitlements
+      // Find both active and expired entitlements so expired courses show a renewal lock
       const entitlements = await Entitlement.find({
         $or: [
           ...(userId ? [{ user_id: userId }] : []),
           ...(email ? [{ user_email: email }] : []),
           ...(studentId ? [{ student_id: studentId }] : []),
         ],
-        status: "active",
-        expires_at: { $gt: new Date() },
+        status: { $in: ["active", "expired"] },
       }).lean();
 
       entitlements.forEach((e) => {
-        if (e.course_id) activeCourseIds.add(e.course_id);
-        if (e.courseId) activeCourseIds.add(e.courseId);
-        if (e.item_id) activeCourseIds.add(e.item_id);
-        const cId = String(e.course_id || e.courseId || e.item_id || "").toLowerCase();
-        if (cId.includes("ca") || cId.includes("foundation") || cId.includes("vol1")) {
-          activeCourseIds.add("ca-foundation");
-          activeCourseIds.add("course-ca-foundation");
-          activeCourseIds.add("ca-foundation-paper-2");
-          activeCourseIds.add("course-ca-foundation-sub");
-          activeCourseIds.add("ca-foundation-business-laws");
-        }
-        if (cId.includes("cseet") || cId.includes("vol2")) {
-          activeCourseIds.add("cseet-business-communication");
-          activeCourseIds.add("course-cseet");
-          activeCourseIds.add("cseet");
-          activeCourseIds.add("course-cseet-sub");
-        }
+        const cId = e.course_id || e.courseId || e.item_id;
+        const expired = e.status === "expired" || (e.expires_at && new Date(e.expires_at) <= nowDate);
+        recordCourseAccess(cId, e.expires_at, expired);
       });
 
-      // Also check subscriptions
+      // Also check subscriptions (respecting expires_at if present)
       const subs = await Subscription.find({
         $or: [
           ...(email ? [{ email }] : []),
@@ -1268,22 +1285,9 @@ router.get("/my-courses", requireAuth, async (req, res) => {
       }).lean();
 
       subs.forEach((s) => {
-        if (s.productId) activeCourseIds.add(s.productId);
-        if (s.itemId) activeCourseIds.add(s.itemId);
-        const title = (s.item || s.title || "").toLowerCase();
-        if (title.includes("ca foundation") || title.includes("vol 1") || title.includes("paper 2") || title.includes("business laws")) {
-          activeCourseIds.add("ca-foundation");
-          activeCourseIds.add("course-ca-foundation");
-          activeCourseIds.add("ca-foundation-paper-2");
-          activeCourseIds.add("course-ca-foundation-sub");
-          activeCourseIds.add("ca-foundation-business-laws");
-        }
-        if (title.includes("cseet") || title.includes("vol 2")) {
-          activeCourseIds.add("cseet-business-communication");
-          activeCourseIds.add("course-cseet");
-          activeCourseIds.add("cseet");
-          activeCourseIds.add("course-cseet-sub");
-        }
+        const subExpired = s.expires_at && new Date(s.expires_at) <= nowDate;
+        const cKey = s.productId || s.itemId || s.item || s.title;
+        recordCourseAccess(cKey, s.expires_at, Boolean(subExpired));
       });
 
       // Check student user unlockedItemIds & enrolled_books (safely avoiding ObjectId cast error)
@@ -1510,40 +1514,21 @@ router.get("/my-courses", requireAuth, async (req, res) => {
         ((userId && e.user_id === userId) ||
           (email && e.user_email === email) ||
           (studentId && e.student_id === studentId)) &&
-        e.status === "active" &&
-        (!e.expires_at || new Date(e.expires_at) > new Date())
+        (e.status === "active" || e.status === "expired")
     );
     entitlements.forEach((e) => {
-      if (e.course_id) activeCourseIds.add(e.course_id);
-      if (e.courseId) activeCourseIds.add(e.courseId);
-      const cId = String(e.course_id || e.courseId || "").toLowerCase();
-      if (cId.includes("ca") || cId.includes("foundation")) {
-        activeCourseIds.add("ca-foundation");
-        activeCourseIds.add("course-ca-foundation");
-      }
-      if (cId.includes("cseet")) {
-        activeCourseIds.add("cseet-business-communication");
-        activeCourseIds.add("course-cseet");
-        activeCourseIds.add("cseet");
-      }
+      const cId = e.course_id || e.courseId || e.item_id;
+      const expired = e.status === "expired" || (e.expires_at && new Date(e.expires_at) <= nowDate);
+      recordCourseAccess(cId, e.expires_at, Boolean(expired));
     });
 
     const subs = Database.table("subscriptions").find(
       (s) => ((email && s.email === email) || (studentId && s.studentRoll === studentId)) && s.accessStatus === "Active"
     );
     subs.forEach((s) => {
-      if (s.productId) activeCourseIds.add(s.productId);
-      if (s.itemId) activeCourseIds.add(s.itemId);
-      const title = (s.item || "").toLowerCase();
-      if (title.includes("ca foundation") || title.includes("vol 1")) {
-        activeCourseIds.add("ca-foundation");
-        activeCourseIds.add("course-ca-foundation");
-      }
-      if (title.includes("cseet") || title.includes("vol 2")) {
-        activeCourseIds.add("cseet-business-communication");
-        activeCourseIds.add("course-cseet");
-        activeCourseIds.add("cseet");
-      }
+      const subExpired = s.expires_at && new Date(s.expires_at) <= nowDate;
+      const cKey = s.productId || s.itemId || s.item || s.title;
+      recordCourseAccess(cKey, s.expires_at, Boolean(subExpired));
     });
 
     const localUser = Database.table("users").findOne(
@@ -1551,15 +1536,9 @@ router.get("/my-courses", requireAuth, async (req, res) => {
     );
     if (localUser && Array.isArray(localUser.unlockedItemIds)) {
       localUser.unlockedItemIds.forEach((id) => {
-        const lower = String(id).toLowerCase();
-        if (lower.includes("ca") || lower.includes("foundation") || lower.includes("vol1")) {
-          activeCourseIds.add("ca-foundation");
-          activeCourseIds.add("course-ca-foundation");
-        }
-        if (lower.includes("cseet") || lower.includes("vol2")) {
-          activeCourseIds.add("cseet-business-communication");
-          activeCourseIds.add("course-cseet");
-          activeCourseIds.add("cseet");
+        // Do not re-unlock courses whose entitlement has explicitly expired
+        if (!expiredExpiryMap.has(id)) {
+          recordCourseAccess(id, null, false);
         }
       });
     }
@@ -1607,8 +1586,17 @@ router.get("/my-courses", requireAuth, async (req, res) => {
     const enrolledCourses = allCourses
       .map((course) => {
         const isEnrolled = activeCourseIds.has("*") || activeCourseIds.has(course.id);
+        const expiredAt = !isEnrolled ? (expiredExpiryMap.get(course.id) || null) : null;
+        const isExpired = Boolean(!isEnrolled && expiredAt);
+        const activeExpiresAt = isEnrolled ? (activeExpiryMap.get(course.id) || null) : null;
+        const daysRemaining = activeExpiresAt
+          ? Math.max(0, Math.ceil((new Date(activeExpiresAt).getTime() - Date.now()) / 86400000))
+          : null;
         const courseVariants = [course.id, course.slug].filter(Boolean);
-        const acts = allActs
+        // Hide all course acts, units, and PDFs when a student's 1-month pass has expired
+        const acts = isExpired
+          ? []
+          : allActs
           .filter((a) => {
             if (!a.courseId) return false;
             return (
@@ -1674,8 +1662,12 @@ router.get("/my-courses", requireAuth, async (req, res) => {
           title: course.title,
           description: course.description,
           price: course.price,
-          accessDays: course.accessDays,
+          accessDays: course.accessDays || 30,
           isEnrolled,
+          isExpired,
+          expiresAt: activeExpiresAt || expiredAt,
+          expiredAt,
+          daysRemaining,
           acts: deduplicateAndSortActs(acts),
         };
       })

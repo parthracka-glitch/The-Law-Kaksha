@@ -118,6 +118,10 @@ interface StudentCourse {
   id?: string;
   title?: string;
   isEnrolled?: boolean;
+  isExpired?: boolean;
+  expiresAt?: string;
+  expiredAt?: string;
+  daysRemaining?: number | null;
   acts?: StudentCourseAct[];
   [key: string]: unknown;
 }
@@ -1096,10 +1100,12 @@ export default function StudentDashboardPage() {
               const cTitle = String(c.title || "").toLowerCase();
               const isCa = cId.includes("ca") || cTitle.includes("ca") || cId.includes("foundation") || cTitle.includes("foundation");
               const isCs = cId.includes("cs") || cTitle.includes("cseet");
-              const forceUnlock = (isCa && isCaUnlocked) || (isCs && isCsUnlocked);
+              const isExpired = Boolean(c.isExpired);
+              const forceUnlock = !isExpired && ((isCa && isCaUnlocked) || (isCs && isCsUnlocked));
               return {
                 ...c,
-                isEnrolled: Boolean(c.isEnrolled || forceUnlock),
+                isExpired,
+                isEnrolled: isExpired ? false : Boolean(c.isEnrolled || forceUnlock),
               };
             });
             setStudentCourses(mappedCourses);

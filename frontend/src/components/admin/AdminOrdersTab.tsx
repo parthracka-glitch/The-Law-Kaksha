@@ -24,8 +24,13 @@ interface OrderRecord {
   total_amount?: number;
   subtotal?: number;
   discount_amount?: number;
-  status: "paid" | "pending" | "refunded" | "failed";
+  status: "paid" | "pending" | "refunded" | "failed" | "COMPLETED" | "PENDING" | "FAILED";
   created_at: string;
+  is_renewal?: boolean;
+  renewal_count?: number;
+  expires_at?: string | null;
+  expiry_status?: "active" | "expiring_soon" | "expired" | "revoked" | "pending";
+  days_remaining?: number | null;
   personal_details?: {
     fullName?: string;
     email?: string;
@@ -161,6 +166,29 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
     }
   };
 
+  const handleRenewBooking = async (orderId: string) => {
+    try {
+      setActionLoading(true);
+      const res = await adminFetch(`/api/admin/orders/${orderId}/renew`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days: 30 }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(data.message || "Booking renewed for 30 days.");
+        fetchOrders();
+        setSelectedOrder(null);
+      } else {
+        alert(data.message || "Failed to renew booking.");
+      }
+    } catch (err) {
+      alert("Error renewing booking: " + errorMessage(err));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleExportCSV = async () => {
     try {
       const res = await adminFetch("/api/admin/export/orders");
@@ -184,7 +212,19 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
     const email = (o.personal_details?.email || o.user_email || "").toLowerCase();
 
     const matchesSearch = orderRef.includes(term) || name.includes(term) || email.includes(term);
-    const matchesFilter = filter === "all" || o.status === filter;
+    const st = (o.status || "").toLowerCase();
+    const matchesFilter =
+      filter === "all"
+        ? true
+        : filter === "renewals"
+        ? Boolean(o.is_renewal)
+        : filter === "expired"
+        ? o.expiry_status === "expired"
+        : filter === "active"
+        ? o.expiry_status === "active" || o.expiry_status === "expiring_soon"
+        : filter === "paid"
+        ? st === "paid" || st === "completed"
+        : st === filter;
     return matchesSearch && matchesFilter;
   });
 
@@ -234,17 +274,25 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar scrollbar-none touch-pan-x">
-          {["all", "paid", "pending", "refunded"].map((st) => (
+          {[
+            { id: "all", label: "All" },
+            { id: "active", label: "Active Passes" },
+            { id: "expired", label: "Expired" },
+            { id: "renewals", label: "Renewals" },
+            { id: "paid", label: "Paid" },
+            { id: "pending", label: "Pending" },
+            { id: "refunded", label: "Refunded" },
+          ].map((tab) => (
             <button
-              key={st}
-              onClick={() => setFilter(st)}
+              key={tab.id}
+              onClick={() => setFilter(tab.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all shrink-0 ${
-                filter === st
+                filter === tab.id
                   ? "bg-[#AED7E9]/40 text-[#221D1D] border border-[#AED7E9]"
                   : "bg-[#F7F7F5] text-slate-600 hover:bg-slate-100"
               }`}
             >
-              {st}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -258,17 +306,18 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
               <tr>
                 <th className="p-4">Order Ref</th>
                 <th className="p-4">Candidate</th>
-                <th className="p-4">Target Exam</th>
+                <th className="p-4">Type</th>
                 <th className="p-4">Amount</th>
                 <th className="p-4">Status</th>
-                <th className="p-4">Date</th>
+                <th className="p-4">Expiry Date</th>
+                <th className="p-4">Booked On</th>
                 <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E7E4E7]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-400">
+                  <td colSpan={8} className="p-8 text-center text-slate-400">
                     No orders found matching the filter criteria.
                   </td>
                 </tr>
@@ -282,24 +331,42 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
                     day: "numeric",
                     year: "numeric",
                   });
+                  const expiryStr = order.expires_at
+                    ? new Date(order.expires_at).toLocaleDateString("en-IN", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })
+                    : "—";
 
                   return (
                     <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 font-mono font-bold text-[#221D1D]">
                         {order.order_no || order.id}
+                        <p className="text-[10px] font-sans font-normal text-slate-400 mt-0.5">{exam}</p>
                       </td>
                       <td className="p-4">
                         <p className="font-semibold text-[#221D1D]">{name}</p>
                         <p className="text-[11px] text-slate-400">{email}</p>
                       </td>
-                      <td className="p-4 text-slate-600">{exam}</td>
+                      <td className="p-4">
+                        {order.is_renewal ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                            Renewal{order.renewal_count ? ` #${order.renewal_count}` : ""}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                            New Booking
+                          </span>
+                        )}
+                      </td>
                       <td className="p-4 font-bold text-[#221D1D]">
                         ₹{order.total_amount || 0}
                       </td>
                       <td className="p-4">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                            order.status === "paid"
+                            order.status === "paid" || order.status === "COMPLETED"
                               ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                               : order.status === "refunded"
                               ? "bg-red-50 text-red-800 border border-red-200"
@@ -308,6 +375,24 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
                         >
                           {order.status}
                         </span>
+                      </td>
+                      <td className="p-4">
+                        <p className="font-semibold text-[#221D1D]">{expiryStr}</p>
+                        {order.expiry_status === "expired" && (
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                            Expired
+                          </span>
+                        )}
+                        {order.expiry_status === "expiring_soon" && (
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            Expiring ({order.days_remaining}d left)
+                          </span>
+                        )}
+                        {order.expiry_status === "active" && (
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Active ({order.days_remaining}d left)
+                          </span>
+                        )}
                       </td>
                       <td className="p-4 text-slate-500">{dateStr}</td>
                       <td className="p-4 text-right space-x-2">
@@ -428,7 +513,16 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
                 <span>Re-check Payment</span>
               </button>
 
-              {selectedOrder.status !== "paid" && (
+              <button
+                onClick={() => handleRenewBooking(selectedOrder.id)}
+                disabled={actionLoading}
+                className="px-3 py-2 rounded-xl bg-[#005A9C] hover:bg-[#004478] text-white font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${actionLoading ? "animate-spin" : ""}`} />
+                <span>Renew +30 Days</span>
+              </button>
+
+              {selectedOrder.status !== "paid" && selectedOrder.status !== "COMPLETED" && (
                 <button
                   onClick={() => handleGrantManual(selectedOrder.id)}
                   disabled={actionLoading}

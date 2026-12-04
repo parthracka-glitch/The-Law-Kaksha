@@ -1441,11 +1441,61 @@ router.get("/admin/overview", async (req, res) => {
 router.get("/admin/orders", async (req, res) => {
   try {
     const ordersTable = Database.table("orders");
-    let orders = ordersTable.find();
+    const entitlementsTable = Database.table("entitlements");
+    const allEntitlements = entitlementsTable.find();
+    const now = new Date();
 
-    const { status, search, dateFrom, dateTo } = req.query;
+    let orders = ordersTable.find().map((o) => {
+      const linkedEnt =
+        allEntitlements.find((e) => e.id === o.entitlement_id || e.order_id === o.id) ||
+        allEntitlements
+          .filter(
+            (e) =>
+              (o.user_id && e.user_id === o.user_id) ||
+              (o.personal_details?.email && e.user_email === o.personal_details.email)
+          )
+          .sort((a, b) => new Date(b.expires_at || 0) - new Date(a.expires_at || 0))[0];
+
+      const expiresAt = o.expires_at || linkedEnt?.expires_at || null;
+      const entStatus = linkedEnt?.status || (o.status === "refunded" ? "revoked" : null);
+      let expiryStatus = "pending";
+      let daysRemaining = null;
+
+      if (o.status === "refunded" || entStatus === "revoked") {
+        expiryStatus = "revoked";
+      } else if (expiresAt) {
+        const diffMs = new Date(expiresAt).getTime() - now.getTime();
+        daysRemaining = Math.max(0, Math.ceil(diffMs / 86400000));
+        if (diffMs <= 0 || entStatus === "expired") {
+          expiryStatus = "expired";
+          daysRemaining = 0;
+        } else if (daysRemaining <= 5) {
+          expiryStatus = "expiring_soon";
+        } else {
+          expiryStatus = "active";
+        }
+      }
+
+      return {
+        ...o,
+        is_renewal: Boolean(o.is_renewal),
+        renewal_count: Number(o.renewal_count || 0),
+        expires_at: expiresAt,
+        expiry_status: expiryStatus,
+        days_remaining: daysRemaining,
+      };
+    });
+
+    const { status, search, dateFrom, dateTo, expiryFilter } = req.query;
     if (status && status !== "all") {
       orders = orders.filter((o) => (o.status || "").toLowerCase() === status.toLowerCase());
+    }
+    if (expiryFilter === "renewals") {
+      orders = orders.filter((o) => o.is_renewal);
+    } else if (expiryFilter === "expired") {
+      orders = orders.filter((o) => o.expiry_status === "expired");
+    } else if (expiryFilter === "active") {
+      orders = orders.filter((o) => o.expiry_status === "active" || o.expiry_status === "expiring_soon");
     }
     if (search) {
       const q = search.toLowerCase();
@@ -1469,6 +1519,67 @@ router.get("/admin/orders", async (req, res) => {
     res.status(200).json({ success: true, count: orders.length, orders, data: orders });
   } catch (err) {
     res.status(500).json({ success: false, message: "Error fetching orders: " + err.message });
+  }
+});
+
+// B1: ADMIN MANUAL RENEWAL (+30 DAYS)
+router.post("/admin/orders/:id/renew", async (req, res) => {
+  try {
+    const ordersTable = Database.table("orders");
+    const entitlementsTable = Database.table("entitlements");
+    const order = ordersTable.findById(req.params.id) || ordersTable.findOne((o) => o.order_no === req.params.id);
+    if (!order) return res.status(404).json({ success: false, message: "Booking not found." });
+
+    const days = Number(req.body?.days || 30);
+    const now = new Date();
+    const linkedEnt = entitlementsTable.findOne((e) => e.id === order.entitlement_id || e.order_id === order.id);
+    const baseDate =
+      linkedEnt?.expires_at && new Date(linkedEnt.expires_at) > now && linkedEnt.status === "active"
+        ? new Date(linkedEnt.expires_at)
+        : now;
+    const newExpiresAt = new Date(baseDate.getTime() + days * 86400000);
+
+    if (linkedEnt) {
+      entitlementsTable.update(linkedEnt.id, {
+        expires_at: newExpiresAt.toISOString(),
+        status: "active",
+      });
+    }
+
+    const nextRenewalCount = Number(order.renewal_count || 0) + 1;
+    ordersTable.update(order.id, {
+      is_renewal: true,
+      renewal_count: nextRenewalCount,
+      expires_at: newExpiresAt.toISOString(),
+      status: "COMPLETED",
+      updated_at: now.toISOString(),
+    });
+
+    if (isConnected()) {
+      try {
+        const Order = require("../models/Order");
+        const Entitlement = require("../models/Entitlement");
+        if (linkedEnt) {
+          await Entitlement.findOneAndUpdate(
+            { id: linkedEnt.id },
+            { $set: { expires_at: newExpiresAt, status: "active" } }
+          );
+        }
+        await Order.findOneAndUpdate(
+          { id: order.id },
+          { $set: { is_renewal: true, renewal_count: nextRenewalCount, expires_at: newExpiresAt, status: "COMPLETED" } }
+        );
+      } catch (_) {}
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Course access renewed for ${days} days (until ${newExpiresAt.toLocaleDateString("en-IN")}).`,
+      expires_at: newExpiresAt.toISOString(),
+      renewal_count: nextRenewalCount,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Error renewing booking: " + err.message });
   }
 });
 
