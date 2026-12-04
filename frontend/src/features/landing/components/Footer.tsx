@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Send } from "lucide-react";
 
 function YoutubeIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -61,48 +62,19 @@ export function Footer() {
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* ROW 1 — Logo, Navigation, Social Icons */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8">
-          {/* LEFT: Law Kaksha Brand */}
+          {/* LEFT: Official Law Kaksha Brand */}
           <Link
             href="/"
-            className="flex items-center gap-2.5 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#102347]/30 rounded-full pr-2"
+            className="flex items-center shrink-0 transition-all duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#102347]/30 rounded-lg"
           >
-            <div className="w-9 h-9 rounded-full bg-[#EAF7FF] border border-[#D8EDFF] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-              <svg
-                viewBox="0 0 40 40"
-                className="w-5.5 h-5.5 text-[#1E56A0]"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M20 6V33M13 33H27M9 13H31"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M11 13L7 22C7 24.2 8.8 25.5 11 25.5C13.2 25.5 15 24.2 15 22L11 13Z"
-                  fill="#D8EDFF"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M29 13L25 22C25 24.2 26.8 25.5 29 25.5C31.2 25.5 33 24.2 33 22L29 13Z"
-                  fill="#D8EDFF"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <circle cx="20" cy="6" r="2.2" fill="#102347" />
-              </svg>
-            </div>
-            <div className="flex flex-col leading-[1.08]">
-              <span className="font-heading text-[10.5px] font-bold tracking-wide text-[#536A83]">
-                The
-              </span>
-              <span className="font-heading text-[16px] font-extrabold tracking-tight text-[#102347]">
-                Law Kaksha
-              </span>
+            <div className="relative h-10 w-36 sm:h-11 sm:w-44 flex items-center">
+              <Image
+                src="/assets/logo-transparent.png"
+                alt="The Law Kaksha - CA Foundation & CSEET Law Academy"
+                fill
+                sizes="(max-width: 640px) 144px, 176px"
+                className="object-contain object-left"
+              />
             </div>
           </Link>
 

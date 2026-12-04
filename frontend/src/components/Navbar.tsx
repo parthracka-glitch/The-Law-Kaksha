@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -195,36 +196,20 @@ export function Navbar() {
           aria-label="Primary Navigation"
           className="relative flex items-center justify-between bg-white/95 backdrop-blur-md rounded-full px-4 sm:px-6 py-2.5 sm:py-3 shadow-[var(--lk-shadow-nav)] border border-white"
         >
-          {/* Left: Law Kaksha Logo */}
+          {/* Left: Official Law Kaksha Logo */}
           <Link
             href="/"
-            className="flex items-center gap-2.5 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#102347]/30 rounded-full pr-2"
+            className="flex items-center shrink-0 transition-all duration-200 hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#102347]/30 rounded-lg"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#EAF7FF] border border-[#D8EDFF] flex items-center justify-center shadow-xs transition-transform duration-200 group-hover:scale-105">
-              <svg viewBox="0 0 40 40" className="w-6 h-6 text-[#1E56A0]" fill="none" aria-hidden="true">
-                <path d="M20 6V33M13 33H27M9 13H31" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                <path
-                  d="M11 13L7 22C7 24.2 8.8 25.5 11 25.5C13.2 25.5 15 24.2 15 22L11 13Z"
-                  fill="#D8EDFF"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M29 13L25 22C25 24.2 26.8 25.5 29 25.5C31.2 25.5 33 24.2 33 22L29 13Z"
-                  fill="#D8EDFF"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <circle cx="20" cy="6" r="2.2" fill="#102347" />
-              </svg>
-            </div>
-            <div className="flex flex-col leading-[1.08]">
-              <span className="font-heading text-[11px] font-bold tracking-wide text-[#536A83]">The</span>
-              <span className="font-heading text-[16px] sm:text-[17px] font-extrabold tracking-tight text-[#102347]">
-                Law Kaksha
-              </span>
+            <div className="relative h-9 w-32 sm:h-11 sm:w-44 flex items-center">
+              <Image
+                src="/assets/logo-transparent.png"
+                alt="The Law Kaksha - CA Foundation & CSEET Law Academy"
+                fill
+                sizes="(max-width: 640px) 128px, 176px"
+                className="object-contain object-left"
+                priority
+              />
             </div>
           </Link>
 
