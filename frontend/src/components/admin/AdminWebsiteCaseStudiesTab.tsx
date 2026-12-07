@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   Scale,
@@ -11,13 +11,9 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  CheckCircle2,
-  Sparkles,
-  BookOpen,
   Filter,
   X,
   Save,
-  Check,
 } from "lucide-react";
 
 export interface WebsiteCaseStudy {
@@ -67,9 +63,11 @@ const SUBJECT_PRESETS = [
 export function AdminWebsiteCaseStudiesTab({
   adminFetch,
   showToast,
+  onSwitchToStudentCases,
 }: {
   adminFetch: (url: string, init?: RequestInit) => Promise<Response>;
   showToast: (msg: string) => void;
+  onSwitchToStudentCases?: () => void;
 }) {
   const [cases, setCases] = useState<WebsiteCaseStudy[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,11 +94,18 @@ export function AdminWebsiteCaseStudiesTab({
   const [formShowOnWebsite, setFormShowOnWebsite] = useState(true);
   const [formIsPublished, setFormIsPublished] = useState(true);
 
+  const adminFetchRef = useRef(adminFetch);
+  const showToastRef = useRef(showToast);
+  useEffect(() => {
+    adminFetchRef.current = adminFetch;
+    showToastRef.current = showToast;
+  }, [adminFetch, showToast]);
+
   // Load cases from backend
-  const loadCaseStudies = async () => {
+  const loadCaseStudies = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await adminFetch("/api/admin/case-studies");
+      const res = await adminFetchRef.current("/api/admin/case-studies");
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.caseStudies)) {
@@ -108,15 +113,15 @@ export function AdminWebsiteCaseStudiesTab({
         }
       }
     } catch {
-      showToast("Could not load case studies from server");
+      showToastRef.current("Could not load case studies from server");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadCaseStudies();
-  }, []);
+  }, [loadCaseStudies]);
 
   // Filtered list
   const filteredCases = useMemo(() => {
@@ -331,11 +336,20 @@ export function AdminWebsiteCaseStudiesTab({
             >
               /case-studies
             </Link>
-            . (Separate from the 3 student weekly cases).
+            . <strong>100% Isolated:</strong> Adding or deleting here affects ONLY the public website — Student Dashboard weekly cases are untouched.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+          {onSwitchToStudentCases && (
+            <button
+              type="button"
+              onClick={onSwitchToStudentCases}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            >
+              <span>Student Dashboard Cases ↗</span>
+            </button>
+          )}
           <Link
             href="/case-studies"
             target="_blank"

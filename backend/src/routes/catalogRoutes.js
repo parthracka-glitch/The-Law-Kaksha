@@ -1071,12 +1071,13 @@ router.get("/offers", async (req, res) => {
   }
 });
 
-// GET /api/case-studies — Published legal case studies for Main Website (/case-studies)
+// GET /api/case-studies — Published legal case studies strictly for Main Website (/case-studies)
 router.get("/case-studies", async (req, res) => {
   try {
     const caseStudiesTable = Database.table("case_studies");
     let caseStudies = caseStudiesTable.find((c) => {
       if (c.is_published === false) return false;
+      if (c.show_on_dashboard === true) return false;
       return c.show_on_website !== false;
     });
 
@@ -1086,31 +1087,10 @@ router.get("/case-studies", async (req, res) => {
         const mongoCases = await CaseStudy.find({
           is_published: true,
           show_on_website: true,
+          show_on_dashboard: { $ne: true },
         }).lean();
         if (mongoCases && mongoCases.length > 0) caseStudies = mongoCases;
       } catch (_) {}
-    }
-
-    // Fallback to static Curriculum Automation Engine vault when no website case studies exist
-    if (!caseStudies || caseStudies.length === 0) {
-      const autoWeekly = await getAutomatedWeeklyCases();
-      if (autoWeekly && Array.isArray(autoWeekly.cases) && autoWeekly.cases.length > 0) {
-        caseStudies = autoWeekly.cases.map((w) => ({
-          id: w.id,
-          slug: w.slug || w.id,
-          title: w.title,
-          subject: w.subject || "The Indian Contract Act, 1872",
-          summary: w.scenario || w.summary || "",
-          scenario: w.scenario || "",
-          modelAnswer: w.modelAnswer || "",
-          badge: w.badge || "ICAI FAVORITE",
-          marks: w.marks || "6 Marks Model Case",
-          precedent: w.precedent || "",
-          applicableExams: ["CA Foundation", "CSEET"],
-          day: w.day,
-          created_at: new Date().toISOString(),
-        }));
-      }
     }
 
     res.status(200).json({ success: true, count: caseStudies.length, caseStudies });

@@ -75,12 +75,12 @@ describe("Curriculum Automation Engine Tests", () => {
     assert.ok(Array.isArray(data.cases) && data.cases.length > 0, "site-data must include cases");
   });
 
-  test("GET /api/case-studies returns case studies including automation vault fallbacks", async () => {
+  test("GET /api/case-studies returns segregated website case studies array", async () => {
     const res = await fetch(`${API_URL}/api/case-studies`);
     assert.strictEqual(res.status, 200);
     const data = await res.json();
     assert.strictEqual(data.success, true);
-    assert.ok(Array.isArray(data.caseStudies) && data.caseStudies.length > 0);
+    assert.ok(Array.isArray(data.caseStudies));
   });
 
   test("GET /api/case-studies/:slug resolves automated case study by ID", async () => {

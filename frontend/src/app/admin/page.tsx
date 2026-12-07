@@ -2900,7 +2900,7 @@ export default function AdminPortalPage() {
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-amber-900 shrink-0">Note:</span>
                   <span className="text-amber-800">
-                    These are the <strong>Student Dashboard Weekly Cases</strong> (Monster Monday, Midweek Madness, Final Boss Friday). To manage the public jurisprudence library at <code>/case-studies</code>, switch to Main Website Case Studies.
+                    <strong>100% Isolated (Student Dashboard Only):</strong> These are the <strong>Student Dashboard Weekly Cases</strong> shown at <code>/student</code>. Changes here never affect the public website <code>/case-studies</code>.
                   </span>
                 </div>
                 <button
@@ -3324,7 +3324,11 @@ export default function AdminPortalPage() {
 
           {/* MAIN WEBSITE CASE STUDIES DIRECTORY (/case-studies) */}
           {activeTab === "website_case_studies" && (
-            <AdminWebsiteCaseStudiesTab adminFetch={adminFetch} showToast={showToast} />
+            <AdminWebsiteCaseStudiesTab
+              adminFetch={adminFetch}
+              showToast={showToast}
+              onSwitchToStudentCases={() => setActiveTab("cases")}
+            />
           )}
 
           {/* WEBSITE QUIZ QUESTIONS (LIVELY UPDATED ON MAIN WEBSITE) */}

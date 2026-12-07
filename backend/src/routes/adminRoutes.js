@@ -236,7 +236,7 @@ router.get("/admin/cases", async (req, res) => {
 router.post("/admin/cases", async (req, res) => {
   try {
     const payload = {
-      id: req.body.id || `case-${Date.now()}`,
+      id: req.body.id || `dashcase-${Date.now()}`,
       day: req.body.day || "Monster Monday",
       badge: req.body.badge || "Contract Act 1872",
       subject: req.body.subject || "Indian Contract Act",
@@ -2401,13 +2401,13 @@ router.get("/admin/case-studies", async (req, res) => {
   try {
     if (isConnected()) {
       const CaseStudy = require("../models/CaseStudy");
-      const cases = await CaseStudy.find().sort({ createdAt: -1 }).lean();
+      const cases = await CaseStudy.find({ show_on_dashboard: { $ne: true } }).sort({ createdAt: -1 }).lean();
       if (cases && cases.length > 0) {
         return res.status(200).json({ success: true, count: cases.length, caseStudies: cases, source: "mongodb_atlas" });
       }
     }
     const caseStudiesTable = Database.table("case_studies");
-    const cases = caseStudiesTable.find();
+    const cases = caseStudiesTable.find((c) => c.show_on_dashboard !== true);
     res.status(200).json({ success: true, count: cases.length, caseStudies: cases, source: "local_cache" });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -2419,7 +2419,7 @@ router.post("/admin/case-studies", async (req, res) => {
     const payload = req.body;
     if (!payload.title) return res.status(400).json({ success: false, message: "Title is required." });
 
-    const id = payload.id || `case-${Date.now()}`;
+    const id = payload.id || `webcase-${Date.now()}`;
     const slug =
       payload.slug ||
       payload.title
