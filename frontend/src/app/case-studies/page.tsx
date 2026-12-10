@@ -20,6 +20,7 @@ import {
 export default function CaseStudiesDirectoryPage() {
   const [selectedCategory, setSelectedCategory] = useState<CaseCategory>("all");
   const [liveCases, setLiveCases] = useState<CaseStudyCardItem[]>([]);
+  const [hasLoadedLive, setHasLoadedLive] = useState<boolean>(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -32,8 +33,9 @@ export default function CaseStudiesDirectoryPage() {
         const rawList = Array.isArray(res.data)
           ? res.data
           : res.data.caseStudies || res.data.cases || [];
-        if (Array.isArray(rawList) && rawList.length > 0) {
+        if (Array.isArray(rawList)) {
           setLiveCases(rawList.map(mapApiCaseToCardItem));
+          setHasLoadedLive(true);
         }
       } catch {
         // Fallback smoothly to DEFAULT_CASE_STUDIES
@@ -45,18 +47,13 @@ export default function CaseStudiesDirectoryPage() {
     };
   }, []);
 
-  // Merge flagship cases with live backend case studies without duplicates
+  // Show live backend case studies when loaded; only fall back to defaults if API is unreachable
   const allCases = useMemo(() => {
-    const merged = [...DEFAULT_CASE_STUDIES];
-    const seenSlugs = new Set(merged.map((c) => c.slug.toLowerCase()));
-    for (const item of liveCases) {
-      if (!seenSlugs.has(item.slug.toLowerCase())) {
-        merged.push(item);
-        seenSlugs.add(item.slug.toLowerCase());
-      }
+    if (hasLoadedLive) {
+      return liveCases;
     }
-    return merged;
-  }, [liveCases]);
+    return DEFAULT_CASE_STUDIES;
+  }, [hasLoadedLive, liveCases]);
 
   const filteredCases = useMemo(() => {
     if (selectedCategory === "all") return allCases;
