@@ -62,6 +62,7 @@ import { AdminExamCountdownAndQOTDTab } from "@/components/admin/AdminExamCountd
 import { AdminBroadcastTab } from "@/components/admin/AdminBroadcastTab";
 import { AdminCoursesContentTab } from "@/components/admin/AdminCoursesContentTab";
 import { AdminWebsiteCaseStudiesTab } from "@/components/admin/AdminWebsiteCaseStudiesTab";
+import { AdminSamplePdfsTab } from "@/components/admin/AdminSamplePdfsTab";
 import {
   AdminDashboardOverview,
   type DashboardOrderRecord,
@@ -346,7 +347,8 @@ export default function AdminPortalPage() {
     | "broadcast"
     | "student_cases"
     | "website_quiz"
-    | "website_case_studies";
+    | "website_case_studies"
+    | "sample_pdfs";
   const [activeTab, _setActiveTab] = useState<TabType>("overview");
   const [, startTabTransition] = useTransition();
 
@@ -944,6 +946,7 @@ export default function AdminPortalPage() {
     "broadcast",
     "carousel",
     "website_case_studies",
+    "sample_pdfs",
     "website_quiz",
     "settings",
     "offers",
@@ -1306,6 +1309,17 @@ export default function AdminPortalPage() {
               >
                 <Scale className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Website Case Studies</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("sample_pdfs")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "sample_pdfs"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#005A9C]" />
+                <span>Sample PDFs</span>
               </button>
               <button
                 type="button"
@@ -2818,6 +2832,24 @@ export default function AdminPortalPage() {
                 adminFetch={adminFetch}
                 showToast={showToast}
                 onSwitchToStudentCases={() => setActiveTab("cases")}
+              />
+            )}
+
+            {/* MAIN WEBSITE FREE SAMPLE PDFS (/sample-pdfs) */}
+            {activeTab === "sample_pdfs" && (
+              <AdminSamplePdfsTab
+                adminFetch={adminFetch}
+                showToast={showToast}
+                onUploadFile={handleFileUpload}
+                isUploadingFile={isUploadingFile}
+                onPreviewPdf={(item) =>
+                  setPreviewPdfModal({
+                    open: true,
+                    title: item.title,
+                    pdfUrl: item.pdfUrl,
+                    isSample: true,
+                  })
+                }
               />
             )}
 
