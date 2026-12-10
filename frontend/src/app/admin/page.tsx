@@ -67,7 +67,6 @@ import {
   type DashboardOrderRecord,
   type DashboardOverviewMetrics,
 } from "@/components/admin/AdminDashboardOverview";
-import { AdminSidebar, AdminTopbar, type AdminQuickSearchResult } from "@/components/admin/ui";
 import { AdminStudentsTab } from "@/components/admin/AdminStudentsTab";
 import {
   AdminSidebar,
@@ -240,7 +239,7 @@ const INITIAL_CASES: CaseStudyItem[] = [
     badge: "ICAI FAVORITE",
     subject: "The Indian Contract Act, 1872",
     title: "Minor's Misrepresentation of Age & Specific Relief",
-    scenario: "A, a minor aged 17, fraudulently represented himself to be 21 years old and borrowed ₹50,000 from M, executing a mortgage deed over his ancestral property. Can M enforce the mortgage deed or recover the money under Section 68 or Section 33 of the Specific Relief Act?",
+    scenario: "A, a minor aged 17, fraudulently represented himself to be 21 years old and borrowed â‚¹50,000 from M, executing a mortgage deed over his ancestral property. Can M enforce the mortgage deed or recover the money under Section 68 or Section 33 of the Specific Relief Act?",
     modelAnswer: "1. Legal Provision: Under Mohori Bibee v. Dharmodas Ghose (1903), an agreement made by a minor is void ab initio. The rule of estoppel does not apply against a minor under Indian contract law.\n2. Application: Minor cannot be held personally liable to repay the loan, and mortgage deed is void.\n3. Relief: Under Section 33 of Specific Relief Act, 1963, the court may compel restitution if the money/property is traceable and justice requires it. M cannot enforce the mortgage.",
     precedent: "Mohori Bibee v. Dharmodas Ghose (1903) 30 IA 114; Leslie Ltd. v. Sheill (1914)",
     marks: "6/6 Marks",
@@ -261,7 +260,7 @@ const INITIAL_CASES: CaseStudyItem[] = [
     day: "Final Boss Friday",
     badge: "ICAI EXAM DRILL",
     subject: "The Companies Act, 2013",
-    title: "Lifting the Corporate Veil — Tax Evasion & Sham Company",
+    title: "Lifting the Corporate Veil â€” Tax Evasion & Sham Company",
     scenario: "Sir Dinshaw, a wealthy investor, formed four private investment companies wholly owned by him and transferred high-yield dividend securities into them. The companies carried on no business; dividends received were immediately returned to Sir Dinshaw as pretended interest-free loans. Can tax authorities disregard the corporate veil?",
     modelAnswer: "1. Legal Principle: A registered company is a separate legal person (Salomon v. Salomon & Co Ltd). However, courts will pierce or lift the corporate veil when corporate personality is used for tax evasion or fraudulent devices.\n2. Landmark Ruling: In Re Sir Dinshaw Maneckjee Petit (1927), it was ruled that where an entity is merely an agent or sham to evade tax, the veil will be disregarded.\n3. Conclusion: Income Tax Authorities are legally entitled to pierce the veil and assess the dividend income directly in Dinshaw's hands.",
     precedent: "In Re Dinshaw Maneckjee Petit AIR 1927 Bom 371; Salomon v. Salomon (1897)",
@@ -272,7 +271,7 @@ const INITIAL_CASES: CaseStudyItem[] = [
 const INITIAL_MCQ_TESTS: GoogleFormTestItem[] = [
   {
     id: "gtest-1",
-    title: "Weekly Mock Test 1 — Indian Contract Act (Sec 1-75)",
+    title: "Weekly Mock Test 1 â€” Indian Contract Act (Sec 1-75)",
     course: "ca",
     subject: "The Indian Contract Act, 1872",
     formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScD9L8n4n5v7x9m0/viewform",
@@ -284,7 +283,7 @@ const INITIAL_MCQ_TESTS: GoogleFormTestItem[] = [
   },
   {
     id: "gtest-2",
-    title: "Unit Test 2 — Sale of Goods Act & Caveat Emptor",
+    title: "Unit Test 2 â€” Sale of Goods Act & Caveat Emptor",
     course: "ca",
     subject: "The Sale of Goods Act, 1930",
     formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScD9L8n4n5v7x9m1/viewform",
@@ -296,7 +295,7 @@ const INITIAL_MCQ_TESTS: GoogleFormTestItem[] = [
   },
   {
     id: "gtest-3",
-    title: "CSEET Paper 2 Master Mock Drill — 8 Units",
+    title: "CSEET Paper 2 Master Mock Drill â€” 8 Units",
     course: "cs",
     subject: "Business Law & General Management",
     formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScD9L8n4n5v7x9m2/viewform",
@@ -385,7 +384,7 @@ export default function AdminPortalPage() {
   // Announcement Banner state
   const [announcement, setAnnouncement] = useState<AnnouncementSetting>({
     enabled: true,
-    text: "⚡ Special CA Foundation & CSEET Study Passes available at introductory ₹99/month!",
+    text: "âš¡ Special CA Foundation & CSEET Study Passes available at introductory â‚¹99/month!",
     badge: "OFFER",
     link: "/courses",
     target: "all",
@@ -838,7 +837,7 @@ export default function AdminPortalPage() {
   const getWhatsAppReminderUrl = (sub: SubscriptionRecord) => {
     const cleanPhone = (sub.phone || "").replace(/[^0-9]/g, "");
     const daysText = sub.daysRemaining !== undefined ? `${sub.daysRemaining} days` : "soon";
-    const message = `Hello ${sub.studentName}! 👋\n\nYour 30-Day Study Pass for *${sub.item}* at *The Law Kaksha* is expiring in ${daysText}.\n\nRenew your pass for ₹99 now to keep your DRM in-web notes, PYQs, and cases active:\n👉 https://thelawkaksha.com/checkout?renew=true&student=${encodeURIComponent(sub.studentRoll || sub.studentName)}\n\nBest regards,\nThe Law Kaksha Academic Team`;
+    const message = `Hello ${sub.studentName}! ðŸ‘‹\n\nYour 30-Day Study Pass for *${sub.item}* at *The Law Kaksha* is expiring in ${daysText}.\n\nRenew your pass for â‚¹99 now to keep your DRM in-web notes, PYQs, and cases active:\nðŸ‘‰ https://thelawkaksha.com/checkout?renew=true&student=${encodeURIComponent(sub.studentRoll || sub.studentName)}\n\nBest regards,\nThe Law Kaksha Academic Team`;
     return `https://wa.me/${cleanPhone.length >= 10 ? (cleanPhone.startsWith("91") ? cleanPhone : "91" + cleanPhone) : ""}?text=${encodeURIComponent(message)}`;
   };
 
@@ -1470,7 +1469,7 @@ export default function AdminPortalPage() {
                               : "bg-slate-100 text-slate-600 border border-slate-200"
                               }`}
                           >
-                            {promoBanners.enabled ? "● Currently Live on /student" : "○ Currently Hidden"}
+                            {promoBanners.enabled ? "â— Currently Live on /student" : "â—‹ Currently Hidden"}
                           </span>
                         </div>
                         <p className="text-[11px] text-[#475569]">
@@ -1506,7 +1505,7 @@ export default function AdminPortalPage() {
                         caCard: {
                           ...card,
                           [field]: val,
-                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save ₹${saveDiff}` : card.saveText),
+                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save â‚¹${saveDiff}` : card.saveText),
                         },
                       });
                     };
@@ -1517,7 +1516,7 @@ export default function AdminPortalPage() {
                           {/* Header badge */}
                           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#005A9C] border border-[#BFDBFE]">
-                              📖 1. CA Foundation Pass
+                              ðŸ“– 1. CA Foundation Pass
                             </span>
                             <span className="text-[10px] font-bold text-slate-500">
                               Left Banner (CA)
@@ -1528,10 +1527,10 @@ export default function AdminPortalPage() {
                           <div className="grid grid-cols-2 gap-3 bg-[#F8FAFC] p-3 rounded-2xl border border-slate-200">
                             <div>
                               <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">
-                                Selling Price (₹) *
+                                Selling Price (â‚¹) *
                               </label>
                               <div className="relative">
-                                <span className="absolute left-2.5 top-2 text-xs font-black text-[#005A9C]">₹</span>
+                                <span className="absolute left-2.5 top-2 text-xs font-black text-[#005A9C]">â‚¹</span>
                                 <input
                                   type="number"
                                   value={card.price}
@@ -1543,10 +1542,10 @@ export default function AdminPortalPage() {
 
                             <div>
                               <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                                Original Cut Price (₹)
+                                Original Cut Price (â‚¹)
                               </label>
                               <div className="relative">
-                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">₹</span>
+                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">â‚¹</span>
                                 <input
                                   type="number"
                                   value={card.originalPrice}
@@ -1558,7 +1557,7 @@ export default function AdminPortalPage() {
 
                             <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-slate-200/60">
                               <span className="text-emerald-700 font-bold">
-                                ✓ {card.saveText || `Save ₹${Math.max(0, card.originalPrice - card.price)}`}
+                                âœ“ {card.saveText || `Save â‚¹${Math.max(0, card.originalPrice - card.price)}`}
                               </span>
                               <div className="flex items-center gap-1.5">
                                 <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
@@ -1624,7 +1623,7 @@ export default function AdminPortalPage() {
                           <div className="rounded-2xl bg-gradient-to-r from-[#EFF6FF] via-[#DBEAFE] to-[#BFDBFE] p-3.5 border border-[#BFDBFE] text-[#0A192F] space-y-1.5">
                             <div className="flex items-center justify-between">
                               <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/80 text-[#005A9C]">
-                                {card.streamBadge || "Paper 2 • 7 Chapters"}
+                                {card.streamBadge || "Paper 2 â€¢ 7 Chapters"}
                               </span>
                               <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
                                 {card.discountBadge}
@@ -1632,8 +1631,8 @@ export default function AdminPortalPage() {
                             </div>
                             <p className="text-xs font-bold text-[#0A192F] truncate">{card.title}</p>
                             <div className="flex items-baseline gap-1.5">
-                              <span className="text-sm font-black text-[#005A9C]">₹{card.price}</span>
-                              <span className="text-[10px] line-through text-slate-500">₹{card.originalPrice}</span>
+                              <span className="text-sm font-black text-[#005A9C]">â‚¹{card.price}</span>
+                              <span className="text-[10px] line-through text-slate-500">â‚¹{card.originalPrice}</span>
                               <span className="text-[9px] font-bold text-emerald-700 bg-white/70 px-1.5 rounded">
                                 {card.saveText}
                               </span>
@@ -1656,7 +1655,7 @@ export default function AdminPortalPage() {
                         csCard: {
                           ...card,
                           [field]: val,
-                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save ₹${saveDiff}` : card.saveText),
+                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save â‚¹${saveDiff}` : card.saveText),
                         },
                       });
                     };
@@ -1667,7 +1666,7 @@ export default function AdminPortalPage() {
                           {/* Header badge */}
                           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
-                              🎯 2. CSEET Pass
+                              ðŸŽ¯ 2. CSEET Pass
                             </span>
                             <span className="text-[10px] font-bold text-slate-500">
                               Left Banner (CSEET)
@@ -1678,10 +1677,10 @@ export default function AdminPortalPage() {
                           <div className="grid grid-cols-2 gap-3 bg-emerald-50/50 p-3 rounded-2xl border border-emerald-200">
                             <div>
                               <label className="text-[10px] font-bold text-emerald-950 uppercase block mb-1">
-                                Selling Price (₹) *
+                                Selling Price (â‚¹) *
                               </label>
                               <div className="relative">
-                                <span className="absolute left-2.5 top-2 text-xs font-black text-emerald-800">₹</span>
+                                <span className="absolute left-2.5 top-2 text-xs font-black text-emerald-800">â‚¹</span>
                                 <input
                                   type="number"
                                   value={card.price}
@@ -1693,10 +1692,10 @@ export default function AdminPortalPage() {
 
                             <div>
                               <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                                Original Cut Price (₹)
+                                Original Cut Price (â‚¹)
                               </label>
                               <div className="relative">
-                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">₹</span>
+                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">â‚¹</span>
                                 <input
                                   type="number"
                                   value={card.originalPrice}
@@ -1708,7 +1707,7 @@ export default function AdminPortalPage() {
 
                             <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-emerald-200/60">
                               <span className="text-emerald-800 font-bold">
-                                ✓ {card.saveText || `Save ₹${Math.max(0, card.originalPrice - card.price)}`}
+                                âœ“ {card.saveText || `Save â‚¹${Math.max(0, card.originalPrice - card.price)}`}
                               </span>
                               <div className="flex items-center gap-1.5">
                                 <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
@@ -1774,7 +1773,7 @@ export default function AdminPortalPage() {
                           <div className="rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-100 p-3.5 border border-emerald-200 text-emerald-950 space-y-1.5">
                             <div className="flex items-center justify-between">
                               <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/80 text-emerald-800">
-                                {card.streamBadge || "ICSI • 8 Exam Units"}
+                                {card.streamBadge || "ICSI â€¢ 8 Exam Units"}
                               </span>
                               <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
                                 {card.discountBadge}
@@ -1782,8 +1781,8 @@ export default function AdminPortalPage() {
                             </div>
                             <p className="text-xs font-bold text-emerald-950 truncate">{card.title}</p>
                             <div className="flex items-baseline gap-1.5">
-                              <span className="text-sm font-black text-emerald-800">₹{card.price}</span>
-                              <span className="text-[10px] line-through text-slate-500">₹{card.originalPrice}</span>
+                              <span className="text-sm font-black text-emerald-800">â‚¹{card.price}</span>
+                              <span className="text-[10px] line-through text-slate-500">â‚¹{card.originalPrice}</span>
                               <span className="text-[9px] font-bold text-emerald-700 bg-white/70 px-1.5 rounded">
                                 {card.saveText}
                               </span>
@@ -1806,7 +1805,7 @@ export default function AdminPortalPage() {
                         comboCard: {
                           ...card,
                           [field]: val,
-                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save ₹${saveDiff}` : card.saveText),
+                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save â‚¹${saveDiff}` : card.saveText),
                         },
                       });
                     };
@@ -1817,7 +1816,7 @@ export default function AdminPortalPage() {
                           {/* Header badge */}
                           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F6EFFD] text-[#7E22CE] border border-[#D8B4FE]">
-                              👑 3. All-Access Dual Pass
+                              ðŸ‘‘ 3. All-Access Dual Pass
                             </span>
                             <span className="text-[10px] font-bold text-[#7E22CE]">
                               Right Banner (All Students)
@@ -1828,10 +1827,10 @@ export default function AdminPortalPage() {
                           <div className="grid grid-cols-2 gap-3 bg-[#FAF5FF] p-3 rounded-2xl border border-[#E9D5FF]">
                             <div>
                               <label className="text-[10px] font-bold text-[#581C87] uppercase block mb-1">
-                                Selling Price (₹) *
+                                Selling Price (â‚¹) *
                               </label>
                               <div className="relative">
-                                <span className="absolute left-2.5 top-2 text-xs font-black text-[#7E22CE]">₹</span>
+                                <span className="absolute left-2.5 top-2 text-xs font-black text-[#7E22CE]">â‚¹</span>
                                 <input
                                   type="number"
                                   value={card.price}
@@ -1843,10 +1842,10 @@ export default function AdminPortalPage() {
 
                             <div>
                               <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                                Original Cut Price (₹)
+                                Original Cut Price (â‚¹)
                               </label>
                               <div className="relative">
-                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">₹</span>
+                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">â‚¹</span>
                                 <input
                                   type="number"
                                   value={card.originalPrice}
@@ -1858,7 +1857,7 @@ export default function AdminPortalPage() {
 
                             <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-[#E9D5FF]">
                               <span className="text-[#7E22CE] font-bold">
-                                ✓ {card.saveText || `Save ₹${Math.max(0, card.originalPrice - card.price)}`}
+                                âœ“ {card.saveText || `Save â‚¹${Math.max(0, card.originalPrice - card.price)}`}
                               </span>
                               <div className="flex items-center gap-1.5">
                                 <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
@@ -1924,7 +1923,7 @@ export default function AdminPortalPage() {
                           <div className="rounded-2xl bg-gradient-to-br from-[#3B0764] via-[#581C87] to-[#7E22CE] p-3.5 border border-[#9333EA]/40 text-white space-y-1.5 shadow-xs">
                             <div className="flex items-center justify-between">
                               <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/20 text-[#FDE68A]">
-                                {card.streamBadge || "Best Value • All-Access"}
+                                {card.streamBadge || "Best Value â€¢ All-Access"}
                               </span>
                               <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
                                 {card.discountBadge}
@@ -1932,8 +1931,8 @@ export default function AdminPortalPage() {
                             </div>
                             <p className="text-xs font-bold text-white truncate">{card.title}</p>
                             <div className="flex items-baseline gap-1.5">
-                              <span className="text-sm font-black text-amber-300">₹{card.price}</span>
-                              <span className="text-[10px] line-through text-white/60">₹{card.originalPrice}</span>
+                              <span className="text-sm font-black text-amber-300">â‚¹{card.price}</span>
+                              <span className="text-[10px] line-through text-white/60">â‚¹{card.originalPrice}</span>
                               <span className="text-[9px] font-bold text-amber-300 bg-white/15 px-1.5 rounded">
                                 {card.saveText}
                               </span>
@@ -2009,7 +2008,7 @@ export default function AdminPortalPage() {
                           accessStatus: "Active",
                           paymentMode: "UPI / Razorpay",
                           targetExam: "CA Foundation Paper 2",
-                          amount: "₹99",
+                          amount: "â‚¹99",
                           item: "CA Foundation Business Laws (Monthly Access)",
                         }
                       })}
@@ -2030,7 +2029,7 @@ export default function AdminPortalPage() {
                       </div>
                       <div>
                         <p className="font-bold text-[#0A192F]">
-                          {expiringSoonCount} Student Pass{expiringSoonCount > 1 ? "es" : ""} Expiring Soon (≤ 5 Days)
+                          {expiringSoonCount} Student Pass{expiringSoonCount > 1 ? "es" : ""} Expiring Soon (â‰¤ 5 Days)
                         </p>
                         <p className="text-[#475569] text-[11px] font-medium mt-0.5">
                           Click the green WhatsApp button next to any student to send an instant pre-formatted renewal link.
@@ -2275,64 +2274,6 @@ export default function AdminPortalPage() {
             )}
 
             {/* TAB 4: STUDENTS */}
-            {activeTab === "students" && (() => {
-              const activeCount = students.filter((s) => s.drm_access).length;
-              const blockedCount = students.filter((s) => !s.drm_access).length;
-              const query = studentSearchQuery.trim().toLowerCase();
-
-              const filteredStudents = students
-                .filter((std) => {
-                  const matchesSearch =
-                    !query ||
-                    std.name?.toLowerCase().includes(query) ||
-                    std.student_id?.toLowerCase().includes(query) ||
-                    std.email?.toLowerCase().includes(query) ||
-                    std.phone?.toLowerCase().includes(query) ||
-                    std.target_exam?.toLowerCase().includes(query);
-
-                  const matchesStatus =
-                    studentStatusFilter === "all" ||
-                    (studentStatusFilter === "active" && std.drm_access) ||
-                    (studentStatusFilter === "blocked" && !std.drm_access);
-
-                  return matchesSearch && matchesStatus;
-                })
-                .sort((a, b) => {
-                  const subA = subscriptions.find((s) => s.email?.toLowerCase() === a.email?.toLowerCase());
-                  const subB = subscriptions.find((s) => s.email?.toLowerCase() === b.email?.toLowerCase());
-
-                  const hasCourseA = Boolean(
-                    (a.enrolled_books && a.enrolled_books.length > 0) ||
-                    subA ||
-                    ((a as any).unlockedItemIds && (a as any).unlockedItemIds.length > 0) ||
-                    a.has_active_purchase
-                  );
-                  const hasCourseB = Boolean(
-                    (b.enrolled_books && b.enrolled_books.length > 0) ||
-                    subB ||
-                    ((b as any).unlockedItemIds && (b as any).unlockedItemIds.length > 0) ||
-                    b.has_active_purchase
-                  );
-
-                  // Priority 1: Course buyers on top
-                  if (hasCourseA && !hasCourseB) return -1;
-                  if (!hasCourseA && hasCourseB) return 1;
-
-                  // Priority 2: Latest purchase date / update timestamp descending
-                  const getTime = (std: StudentRecord, sub?: SubscriptionRecord) => {
-                    let t = 0;
-                    const anyStd = std as any;
-                    if (anyStd.updatedAt) t = Math.max(t, new Date(anyStd.updatedAt).getTime());
-                    if (anyStd.createdAt) t = Math.max(t, new Date(anyStd.createdAt).getTime());
-                    if (anyStd.lastActiveAt) t = Math.max(t, new Date(anyStd.lastActiveAt).getTime());
-                    if (sub) {
-                      const anySub = sub as any;
-                      if (anySub.createdAt) t = Math.max(t, new Date(anySub.createdAt).getTime());
-                      if (anySub.updatedAt) t = Math.max(t, new Date(anySub.updatedAt).getTime());
-                      if (sub.date) {
-                        const p = Date.parse(sub.date);
-                        if (!isNaN(p)) t = Math.max(t, p);
-                      }
             {activeTab === "students" && (
               <AdminStudentsTab
                 students={students}
@@ -2370,8 +2311,6 @@ export default function AdminPortalPage() {
                       );
                       return true;
                     }
-                    return t;
-                  };
                     showToast(data.message || "Failed to reset device session.");
                     return false;
                   } catch {
@@ -2405,319 +2344,6 @@ export default function AdminPortalPage() {
                 onNavigateTab={(tab) => setActiveTab(tab as TabType)}
               />
             )}
-
-                  const timeA = getTime(a, subA);
-                  const timeB = getTime(b, subB);
-                  return timeB - timeA;
-                });
-
-              return (
-                <div className="space-y-5">
-                  {/* DIRECTORY HEADER & PRIMARY ACTIONS */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <h2 className="text-xl font-bold text-[#0A192F]">Students Directory</h2>
-                      <p className="text-xs text-[#334155] font-medium mt-0.5">
-                        Effortlessly search students, toggle DRM permissions in 1-click, and manage registrations.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={handleExportStudents}
-                        className="px-3.5 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                        title="Export all students as CSV file"
-                      >
-                        <Download className="w-3.5 h-3.5 text-[#005A9C]" />
-                        <span>Export CSV</span>
-                      </button>
-                      <button
-                        onClick={() => setStudentModal({ open: true, mode: "add", data: { is_active: true, drm_access: true, target_exam: "CA Foundation Paper 2" } })}
-                        className="px-4 py-2 rounded-full bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
-                      >
-                        <Plus className="w-4 h-4 text-white" />
-                        <span>Add Student</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* SEARCH & FILTER CONTROLS */}
-                  <div className="bg-white rounded-2xl border border-[#CBD5E1] p-3.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    {/* SEARCH BAR */}
-                    <div className="relative flex-1 max-w-md">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
-                      <input
-                        type="text"
-                        value={studentSearchQuery}
-                        onChange={(e) => setStudentSearchQuery(e.target.value)}
-                        placeholder="Search by name, roll no, email, or mobile..."
-                        className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-white border border-[#CBD5E1] focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 text-[#0A192F] placeholder-[#64748B] font-medium outline-none transition-all shadow-2xs"
-                      />
-                      {studentSearchQuery && (
-                        <button
-                          onClick={() => setStudentSearchQuery("")}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
-                          title="Clear search"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* STATUS FILTER PILLS & COUNT */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] rounded-xl border border-[#CBD5E1]">
-                        <button
-                          type="button"
-                          onClick={() => setStudentStatusFilter("all")}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${studentStatusFilter === "all"
-                            ? "bg-white text-[#0A192F] shadow-xs font-bold border border-[#CBD5E1]"
-                            : "text-[#475569] hover:text-[#0A192F]"
-                            }`}
-                        >
-                          All ({students.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setStudentStatusFilter("active")}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${studentStatusFilter === "active"
-                            ? "bg-emerald-100 text-emerald-900 shadow-xs font-bold border border-emerald-300"
-                            : "text-[#475569] hover:text-[#0A192F]"
-                            }`}
-                        >
-                          Active ({activeCount})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setStudentStatusFilter("blocked")}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${studentStatusFilter === "blocked"
-                            ? "bg-rose-100 text-rose-900 shadow-xs font-bold border border-rose-300"
-                            : "text-[#475569] hover:text-[#0A192F]"
-                            }`}
-                        >
-                          Blocked ({blockedCount})
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs text-[#334155] px-1 font-semibold">
-                          Showing {filteredStudents.length} of {students.length}
-                        </span>
-                        <span className="text-[11px] text-[#005A9C] bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 shadow-2xs">
-                          <Sparkles className="w-3 h-3 text-[#005A9C]" />
-                          <span>Latest Course Purchases on Top</span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* STUDENTS TABLE */}
-                  <div className="bg-white rounded-3xl border border-[#CBD5E1] shadow-sm overflow-hidden">
-                    {filteredStudents.length === 0 ? (
-                      <div className="py-12 px-4 text-center">
-                        <div className="w-12 h-12 rounded-full bg-[#F8FAFC] border border-[#CBD5E1] mx-auto flex items-center justify-center text-[#64748B] mb-3">
-                          <Users className="w-5 h-5 text-[#005A9C]" />
-                        </div>
-                        <h3 className="text-sm font-bold text-[#0A192F]">No students found</h3>
-                        <p className="text-xs text-[#475569] font-medium mt-1 max-w-sm mx-auto">
-                          {studentSearchQuery
-                            ? `No student matching "${studentSearchQuery}" in ${studentStatusFilter} status.`
-                            : "No students registered under the selected status filter."}
-                        </p>
-                        {(studentSearchQuery || studentStatusFilter !== "all") && (
-                          <button
-                            onClick={() => {
-                              setStudentSearchQuery("");
-                              setStudentStatusFilter("all");
-                            }}
-                            className="mt-3.5 px-4 py-1.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-bold text-[#005A9C] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
-                          >
-                            Clear Filters
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs min-w-[720px]">
-                          <thead className="bg-[#F8FAFC] border-b border-[#CBD5E1] text-[#1E293B] font-bold text-[11px] uppercase tracking-wider">
-                            <tr>
-                              <th className="py-3 px-4">Student &amp; Roll No.</th>
-                              <th className="py-3 px-4">Contact Info</th>
-                              <th className="py-3 px-4">Target Exam</th>
-                              <th className="py-3 px-4">Enrolled Courses</th>
-                              <th className="py-3 px-4">DRM Access (1-Click Toggle)</th>
-                              <th className="py-3 px-4 text-right">Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
-                            {filteredStudents.map((std) => (
-                              <tr key={std.id} className="hover:bg-[#F8FAFC] transition-colors">
-                                <td className="py-3.5 px-4">
-                                  <p className="font-bold text-[#0A192F] text-sm">{std.name}</p>
-                                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded-md bg-[#EFF6FF] text-[#005A9C] text-[11px] font-mono font-bold border border-[#BFDBFE]">
-                                    {std.student_id}
-                                  </span>
-                                </td>
-                                <td className="py-3.5 px-4">
-                                  <p className="text-[#0A192F] font-semibold text-xs">{std.email}</p>
-                                  <p className="text-[11px] text-[#475569] font-medium mt-0.5">{std.phone}</p>
-                                  {(std as any).activeDeviceName ? (
-                                    <span
-                                      className="inline-flex items-center gap-1 mt-1 text-[10px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium"
-                                      title={`Locked to: ${(std as any).activeDeviceName}`}
-                                    >
-                                      <Smartphone className="w-2.5 h-2.5 text-amber-600 shrink-0" />
-                                      <span className="truncate max-w-[130px]">{(std as any).activeDeviceName}</span>
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 mt-1 text-[10px] text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-                                      <span>Unlocked</span>
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="py-3.5 px-4 font-semibold text-[#0A192F] text-xs">
-                                  {std.target_exam}
-                                </td>
-                                <td className="py-3.5 px-4">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    {(() => {
-                                      const matchingSub = subscriptions.find(
-                                        (s) => s.email?.toLowerCase() === std.email?.toLowerCase()
-                                      );
-                                      const courses =
-                                        std.enrolled_books && std.enrolled_books.length > 0
-                                          ? std.enrolled_books
-                                          : matchingSub && matchingSub.item
-                                            ? [matchingSub.item]
-                                            : (std as any).unlockedItemIds && (std as any).unlockedItemIds.length > 0
-                                              ? ["CA Foundation Paper 2: Business Laws"]
-                                              : [];
-
-                                      if (courses.length > 0) {
-                                        return (
-                                          <>
-                                            {courses.map((b, i) => (
-                                              <span
-                                                key={i}
-                                                className="text-[11px] bg-[#EFF6FF] text-[#005A9C] font-semibold px-2.5 py-0.5 rounded-md border border-[#BFDBFE] flex items-center gap-1 shadow-2xs"
-                                              >
-                                                <BookOpen className="w-3 h-3 text-[#005A9C]" />
-                                                <span>{b}</span>
-                                              </span>
-                                            ))}
-                                            {matchingSub && (
-                                              <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                                <span>Latest Buyer</span>
-                                              </span>
-                                            )}
-                                          </>
-                                        );
-                                      }
-
-                                      return (
-                                        <span className="text-[11px] text-[#475569] font-medium bg-[#F8FAFC] px-2.5 py-0.5 rounded border border-[#E2E8F0]">
-                                          Standard Pass
-                                        </span>
-                                      );
-                                    })()}
-                                  </div>
-                                </td>
-                                <td className="py-3.5 px-4">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleStudentDrm(std)}
-                                    className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${std.drm_access
-                                      ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                      : "bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300"
-                                      }`}
-                                    title={`Click to ${std.drm_access ? "revoke/block" : "grant"} DRM access`}
-                                  >
-                                    {std.drm_access ? (
-                                      <>
-                                        <Unlock className="w-3.5 h-3.5 text-emerald-600" />
-                                        <span>Active</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Lock className="w-3.5 h-3.5 text-rose-600" />
-                                        <span>Blocked</span>
-                                      </>
-                                    )}
-                                  </button>
-                                </td>
-                                <td className="py-3.5 px-4 text-right">
-                                  <div className="flex items-center justify-end gap-1.5">
-                                    <button
-                                      onClick={async () => {
-                                        if (
-                                          confirm(
-                                            `Reset device session for "${std.name}" (${std.email})?\n\nThis will instantly clear their active device lock without deleting their account or purchased courses, allowing them to sign in on their PC, mobile, or any other device.`
-                                          )
-                                        ) {
-                                          try {
-                                            const res = await adminFetch(`/api/admin/students/${std.id}/reset-device`, {
-                                              method: "POST",
-                                            });
-                                            const data = await res.json();
-                                            if (data.success) {
-                                              showToast(`Device session reset for ${std.name}! They can now log in freely.`);
-                                              // Update local state to reflect unlocked status
-                                              setStudents((prev) =>
-                                                prev.map((s) =>
-                                                  s.id === std.id
-                                                    ? { ...s, activeDeviceId: "", activeDeviceName: "" }
-                                                    : s
-                                                )
-                                              );
-                                            } else {
-                                              showToast(data.message || "Failed to reset device session.");
-                                            }
-                                          } catch {
-                                            showToast("Network error resetting device session.");
-                                          }
-                                        }
-                                      }}
-                                      className="p-1.5 rounded-xl bg-white border border-amber-200 hover:bg-amber-50 text-amber-700 hover:border-amber-300 transition-colors cursor-pointer"
-                                      title="Reset Device Session (Unlock for New Device/PC)"
-                                    >
-                                      <RotateCcw className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      onClick={() => setStudentModal({ open: true, mode: "edit", data: std })}
-                                      className="p-1.5 rounded-xl bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] text-[#0A192F] transition-colors cursor-pointer"
-                                      title="Edit Student Details"
-                                    >
-                                      <Edit3 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      onClick={async () => {
-                                        if (confirm(`Delete student ${std.name}?`)) {
-                                          const next = students.filter((s) => s.id !== std.id);
-                                          setStudents(next);
-                                          localStorage.setItem("lawkaksha_admin_students", JSON.stringify(next));
-                                          try {
-                                            await adminFetch(`/api/admin/students/${std.id}`, { method: "DELETE" });
-                                          } catch { }
-                                          showToast("Student deleted.");
-                                        }
-                                      }}
-                                      className="p-1.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 hover:border-rose-300 transition-colors cursor-pointer"
-                                      title="Delete Student"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
 
             {/* TAB 5: WEEKLY CASES (STUDENT DASHBOARD HUB) */}
             {(activeTab === "cases" || activeTab === "student_cases") && (
@@ -2777,7 +2403,7 @@ export default function AdminPortalPage() {
                     className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 font-bold border border-amber-300 transition-all text-[11px] flex items-center gap-1.5 shrink-0 shadow-2xs cursor-pointer"
                   >
                     <Scale className="w-3.5 h-3.5 text-amber-800" />
-                    <span>Manage Main Website Cases ↗</span>
+                    <span>Manage Main Website Cases â†—</span>
                   </button>
                 </div>
 
@@ -2806,7 +2432,7 @@ export default function AdminPortalPage() {
                                   : "bg-[#F1F5F9] text-[#64748B] border border-[#CBD5E1]"
                                   }`}
                               >
-                                {isTopThree ? `⭐️ Case #${idx + 1} of the Week` : `📋 Reserve #${idx + 1}`}
+                                {isTopThree ? `â­ï¸ Case #${idx + 1} of the Week` : `ðŸ“‹ Reserve #${idx + 1}`}
                               </span>
                               <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#B45309] px-2 py-0.5 rounded-full border border-[#FDE68A]">
                                 {cs.badge || cs.marks || "6 Marks"}
@@ -2840,7 +2466,7 @@ export default function AdminPortalPage() {
                           <div className="pt-3 mt-4 border-t border-[#F1F5F9] space-y-2.5">
                             {cs.precedent && (
                               <p className="text-[10px] text-[#64748B] truncate font-mono">
-                                ⚖️ {cs.precedent}
+                                âš–ï¸ {cs.precedent}
                               </p>
                             )}
 
@@ -3005,13 +2631,13 @@ export default function AdminPortalPage() {
                           {/* Test Spec Pills */}
                           <div className="flex items-center gap-2 flex-wrap text-[11px]">
                             <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
-                              📝 {test.questionCount || 30} Questions
+                              ðŸ“ {test.questionCount || 30} Questions
                             </span>
                             <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
-                              ⏱️ {test.duration || 30} Mins
+                              â±ï¸ {test.duration || 30} Mins
                             </span>
                             <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
-                              🎯 {test.totalMarks || 30} Marks
+                              ðŸŽ¯ {test.totalMarks || 30} Marks
                             </span>
                           </div>
 
@@ -3128,7 +2754,7 @@ export default function AdminPortalPage() {
                       </div>
                       <div className="space-y-1 text-xs text-[#4D433F]">
                         <p><strong>Discount:</strong> {cp.discountPercent}% OFF</p>
-                        <p><strong>Min Order:</strong> ₹{cp.minOrder}</p>
+                        <p><strong>Min Order:</strong> â‚¹{cp.minOrder}</p>
                         <p><strong>Redeemed:</strong> {cp.usedCount} / {cp.maxUses} times</p>
                         <p><strong>Expires:</strong> {cp.expiryDate}</p>
                       </div>
@@ -3205,7 +2831,7 @@ export default function AdminPortalPage() {
                         LIVE HOMEPAGE FEED
                       </span>
                       <span className="text-xs text-[#005A9C] font-bold">
-                        Main Website • Daily High-Yield MCQ Challenge
+                        Main Website â€¢ Daily High-Yield MCQ Challenge
                       </span>
                     </div>
                     <h2 className="text-lg font-bold text-[#0A192F] mt-1">
@@ -3384,10 +3010,10 @@ export default function AdminPortalPage() {
                   <p className="text-[10px] font-semibold text-[#77716E]">Quick Select Standard PDF:</p>
                   <div className="flex flex-wrap gap-1">
                     {[
-                      { label: "Partnership LDR Charts", url: "/notes/partnership-ldr-charts.pdf", type: "ldr", title: "Partnership Act — Last Day Revision (LDR) Flowcharts", pages: "18 Pages (LDR Revision Charts)" },
-                      { label: "Partnership Infographics", url: "/notes/partnership-infographics.pdf", type: "infographic", title: "Partnership Act — Visual Infographics & Concept Mind Maps", pages: "12 Infographic Sheets" },
-                      { label: "Partnership Practice Questions", url: "/notes/indian-partnership-act-practice-questions.pdf", type: "practice", title: "Indian Partnership Act — Practice Questions & Case Problems", pages: "25 Pages" },
-                      { label: "Smart Revision Question Bank (Part 1)", url: "/notes/smart-revision-question-bank-part-1.pdf", type: "practice", title: "Smart Revision Question Bank (Part 1) — With Detailed Solutions", pages: "65+ Pages" },
+                      { label: "Partnership LDR Charts", url: "/notes/partnership-ldr-charts.pdf", type: "ldr", title: "Partnership Act â€” Last Day Revision (LDR) Flowcharts", pages: "18 Pages (LDR Revision Charts)" },
+                      { label: "Partnership Infographics", url: "/notes/partnership-infographics.pdf", type: "infographic", title: "Partnership Act â€” Visual Infographics & Concept Mind Maps", pages: "12 Infographic Sheets" },
+                      { label: "Partnership Practice Questions", url: "/notes/indian-partnership-act-practice-questions.pdf", type: "practice", title: "Indian Partnership Act â€” Practice Questions & Case Problems", pages: "25 Pages" },
+                      { label: "Smart Revision Question Bank (Part 1)", url: "/notes/smart-revision-question-bank-part-1.pdf", type: "practice", title: "Smart Revision Question Bank (Part 1) â€” With Detailed Solutions", pages: "65+ Pages" },
                       { label: "September 2026 Paper Analysis", url: "/notes/september-2026-paper-analysis.pdf", type: "pyq", title: "September 2026 Paper Analysis & Detailed Model Answers", pages: "16 Pages" },
                       { label: "Partnership Unit 1 Notes", url: "/notes/unit-1-general-nature-of-partnership.pdf", type: "notes", title: "Unit 1: General Nature of Partnership", pages: "24 Pages" },
                       { label: "Partnership Unit 2 Notes", url: "/notes/unit-2-relations-of-partners.pdf", type: "notes", title: "Unit 2: Relations of Partners", pages: "28 Pages" },
@@ -3570,17 +3196,17 @@ export default function AdminPortalPage() {
                   onChange={(e) => setSubModal({ ...subModal, data: { ...subModal.data, item: e.target.value } })}
                   className="w-full p-2.5 rounded-2xl border border-[#E7E4E7] outline-none focus:border-[#BFAFE5] bg-white text-xs text-[#221D1D]"
                 >
-                  <option value="CA Foundation Business Laws (Monthly Access)">CA Foundation Business Laws (₹99/Month)</option>
-                  <option value="CSEET Business Laws and Management (Monthly Access)">CSEET Business Laws and Management (₹99/Month)</option>
+                  <option value="CA Foundation Business Laws (Monthly Access)">CA Foundation Business Laws (â‚¹99/Month)</option>
+                  <option value="CSEET Business Laws and Management (Monthly Access)">CSEET Business Laws and Management (â‚¹99/Month)</option>
                 </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#4D433F] mb-1">Fee Amount (₹)</label>
+                  <label className="block font-semibold text-[#4D433F] mb-1">Fee Amount (â‚¹)</label>
                   <input
                     type="text"
-                    value={subModal.data.amount || "₹99"}
+                    value={subModal.data.amount || "â‚¹99"}
                     onChange={(e) => setSubModal({ ...subModal, data: { ...subModal.data, amount: e.target.value } })}
                     className="w-full p-2.5 rounded-2xl border border-[#E7E4E7] outline-none focus:border-[#BFAFE5] font-bold text-xs text-[#221D1D]"
                   />
@@ -3619,7 +3245,7 @@ export default function AdminPortalPage() {
                     phone: subModal.data.phone || "+91 98000 00000",
                     item: subModal.data.item || "CA Foundation Business Laws (Monthly Access)",
                     targetExam: subModal.data.targetExam || "CA Foundation Paper 2",
-                    amount: subModal.data.amount || "₹99",
+                    amount: subModal.data.amount || "â‚¹99",
                     date: subModal.data.date || new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
                     paymentMode: subModal.data.paymentMode || "UPI / Razorpay",
                     accessStatus: subModal.data.accessStatus || "Active",
@@ -3722,7 +3348,7 @@ export default function AdminPortalPage() {
               {/* Pricing */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#4D433F] mb-1">Selling Price (₹) *</label>
+                  <label className="block font-semibold text-[#4D433F] mb-1">Selling Price (â‚¹) *</label>
                   <input
                     type="number"
                     value={productModal.data.price || 99}
@@ -3731,7 +3357,7 @@ export default function AdminPortalPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#4D433F] mb-1">Original Price / MRP (₹)</label>
+                  <label className="block font-semibold text-[#4D433F] mb-1">Original Price / MRP (â‚¹)</label>
                   <input
                     type="number"
                     value={productModal.data.originalPrice || 299}
@@ -3952,89 +3578,6 @@ export default function AdminPortalPage() {
       )}
 
       {/* 4. STUDENT MODAL */}
-      {studentModal.open && (
-        <div className="fixed inset-0 z-50 bg-[#0A192F]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 max-w-md w-full shadow-2xl border border-[#CBD5E1] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
-              <h3 className="text-base font-bold text-[#0A192F]">
-                {studentModal.mode === "add" ? "Add Student" : "Edit Student"}
-              </h3>
-              <button onClick={() => setStudentModal({ open: false, mode: "add", data: {} })} className="p-2 rounded-xl hover:bg-[#F1F5F9] text-[#64748B] hover:text-[#0A192F] cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-[#1E293B] mb-1">Student Name *</label>
-                <input
-                  type="text"
-                  value={studentModal.data.name || ""}
-                  onChange={(e) => setStudentModal({ ...studentModal, data: { ...studentModal.data, name: e.target.value } })}
-                  placeholder="e.g. Student Name"
-                  className="w-full p-2.5 rounded-xl border border-[#CBD5E1] outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 text-xs font-semibold text-[#0A192F] placeholder-[#64748B]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#1E293B] mb-1">Student / Roll ID *</label>
-                <input
-                  type="text"
-                  value={studentModal.data.student_id || ""}
-                  onChange={(e) => setStudentModal({ ...studentModal, data: { ...studentModal.data, student_id: e.target.value } })}
-                  placeholder="LRK-2026-001234"
-                  className="w-full p-2.5 rounded-xl border border-[#CBD5E1] outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 font-mono text-xs font-bold text-[#005A9C] placeholder-[#64748B]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#1E293B] mb-1">Email Address *</label>
-                <input
-                  type="email"
-                  value={studentModal.data.email || ""}
-                  onChange={(e) => setStudentModal({ ...studentModal, data: { ...studentModal.data, email: e.target.value } })}
-                  placeholder="student@thelawkaksha.com"
-                  className="w-full p-2.5 rounded-xl border border-[#CBD5E1] outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 text-xs font-semibold text-[#0A192F] placeholder-[#64748B]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#1E293B] mb-1">Target Exam</label>
-                <select
-                  value={studentModal.data.target_exam || "CA Foundation Paper 2"}
-                  onChange={(e) => setStudentModal({ ...studentModal, data: { ...studentModal.data, target_exam: e.target.value } })}
-                  className="w-full p-2.5 rounded-xl border border-[#CBD5E1] outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 bg-white text-xs font-semibold text-[#0A192F]"
-                >
-                  <option value="CA Foundation Paper 2">CA Foundation Paper 2 (Business Laws)</option>
-                  <option value="CSEET Business Laws and Management">CSEET Business Laws and Management</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
-              <button
-                onClick={() => setStudentModal({ open: false, mode: "add", data: {} })}
-                className="px-4 py-2 rounded-full text-xs font-bold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={async () => {
-                  if (!studentModal.data.name) return alert("Please enter student name");
-                  const isAdd = studentModal.mode === "add";
-                  const payload: StudentRecord = {
-                    id: studentModal.data.id || `std-${Date.now()}`,
-                    student_id: studentModal.data.student_id || `LRK-2026-00${Math.floor(1000 + Math.random() * 9000)}`,
-                    name: studentModal.data.name || "",
-                    email: studentModal.data.email || "student@thelawkaksha.com",
-                    phone: studentModal.data.phone || "+91 98000 00000",
-                    target_exam: studentModal.data.target_exam || "CA Foundation Paper 2",
-                    is_active: studentModal.data.is_active !== undefined ? studentModal.data.is_active : true,
-                    drm_access: studentModal.data.drm_access !== undefined ? studentModal.data.drm_access : true,
-                    enrolled_books: studentModal.data.enrolled_books || ["CA Foundation Business Laws"],
-                    joined_date: studentModal.data.joined_date || "Today",
-                  };
-                  const next = isAdd ? [...students, payload] : students.map((s) => (s.id === payload.id ? payload : s));
       <AdminModal
         open={studentModal.open}
         onClose={() => !isSavingStudent && setStudentModal({ open: false, mode: "add", data: {} })}
@@ -4099,19 +3642,7 @@ export default function AdminPortalPage() {
                   setStudents(next);
                   localStorage.setItem("lawkaksha_admin_students", JSON.stringify(next));
                   setStudentModal({ open: false, mode: "add", data: {} });
-                  try {
-                    await adminFetch(`/api/admin/students${!isAdd ? "/" + payload.id : ""}`, {
-                      method: isAdd ? "POST" : "PUT",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify(payload),
-                    });
-                  } catch { }
                   showToast(isAdd ? "Student added!" : "Student updated!");
-                }}
-                className="px-5 py-2 rounded-full bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold shadow-xs cursor-pointer transition-all"
-              >
-                {studentModal.mode === "add" ? "Create Student" : "Save Changes"}
-              </button>
                 } catch {
                   const next = isAdd
                     ? [payload, ...students]
@@ -4213,7 +3744,6 @@ export default function AdminPortalPage() {
                 Allow student to open protected study codices
               </p>
             </div>
-          </div>
             <input
               type="checkbox"
               checked={studentModal.data.drm_access !== false}
@@ -4227,7 +3757,6 @@ export default function AdminPortalPage() {
             />
           </label>
         </div>
-      )}
       </AdminModal>
 
       {/* 5. CASE STUDY MODAL */}
@@ -4402,7 +3931,7 @@ export default function AdminPortalPage() {
                   type="text"
                   value={mcqModal.data.title || ""}
                   onChange={(e) => setMcqModal({ ...mcqModal, data: { ...mcqModal.data, title: e.target.value } })}
-                  placeholder="e.g. Weekly Mock Test 1 — Indian Contract Act (Sec 1-75)"
+                  placeholder="e.g. Weekly Mock Test 1 â€” Indian Contract Act (Sec 1-75)"
                   className="w-full p-2.5 rounded-2xl border border-[#E7E4E7] outline-none focus:border-[#BFAFE5] font-semibold text-[#221D1D]"
                 />
               </div>
@@ -4637,7 +4166,7 @@ export default function AdminPortalPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#4D433F] mb-1">Min Order (₹)</label>
+                  <label className="block font-semibold text-[#4D433F] mb-1">Min Order (â‚¹)</label>
                   <input
                     type="number"
                     value={couponModal.data.minOrder || 99}
@@ -4799,7 +4328,7 @@ export default function AdminPortalPage() {
                 {/* SIMULATED DRM WATERMARK STRIP */}
                 <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-[#221D1D]/90 backdrop-blur-md text-white text-[11px] font-mono pointer-events-none flex items-center gap-2 border border-white/10 shadow-lg">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#4B8097]" />
-                  <span>The Law Kaksha DRM Protected • Direct Download Disabled</span>
+                  <span>The Law Kaksha DRM Protected â€¢ Direct Download Disabled</span>
                 </div>
               </div>
             </div>
@@ -4808,7 +4337,7 @@ export default function AdminPortalPage() {
             <div className="px-5 py-3 border-t border-[#E7E4E7] flex items-center justify-between text-xs text-[#77716E] bg-white">
               <div className="flex items-center gap-1.5 text-[11px] text-[#4B8097] font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>DRM Protection Active • Direct PDF Download Disabled</span>
+                <span>DRM Protection Active â€¢ Direct PDF Download Disabled</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
