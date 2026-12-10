@@ -26,4 +26,20 @@
   --lk-shadow-panel: 0 22px 54px -10px rgba(16, 35, 71, 0.14), 0 8px 20px -4px rgba(16, 35, 71, 0.06);
   --lk-shadow-cta: 0 10px 24px -6px rgba(16, 35, 71, 0.28);
   --lk-shadow-soft: 0 8px 24px -4px rgba(16, 35, 71, 0.08);
+
+  /* Admin Panel Design System */
+  --lk-admin-bg: #f3f8fe;
+  --lk-admin-surface: #ffffff;
+  --lk-admin-primary: #287bea;
+  --lk-admin-primary-hover: #1d68d1;
+  --lk-admin-soft-blue: #e5f1ff;
+  --lk-admin-light-blue: #d6e9ff;
+  --lk-admin-lavender: #eeeafe;
+  --lk-admin-soft-green: #e0f7ea;
+  --lk-admin-soft-yellow: #fff2d8;
+  --lk-admin-text: #14233f;
+  --lk-admin-text-secondary: #718096;
+  --lk-admin-border: #e5edf6;
+  --lk-admin-shadow-card: 0 10px 28px -12px rgba(20, 35, 63, 0.08), 0 2px 8px -2px rgba(20, 35, 63, 0.04);
+  --lk-admin-shadow-modal: 0 24px 56px -14px rgba(20, 35, 63, 0.22);
 }
