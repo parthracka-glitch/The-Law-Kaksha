@@ -40,6 +40,9 @@ const Act = require("../models/Act");
 const Unit = require("../models/Unit");
 const ContentItem = require("../models/ContentItem");
 const SupportTicket = require("../models/SupportTicket");
+const Order = require("../models/Order");
+const Entitlement = require("../models/Entitlement");
+const Expense = require("../models/Expense");
 const Database = require("../db/database");
 const { isConnected } = require("../db/mongo");
 const { uploadToStorage, isCloudinaryConfigured } = require("../utils/cloudinary");
@@ -1378,45 +1381,61 @@ router.get("/promo-banners", async (req, res) => {
 // B0: OVERVIEW METRICS (§8 B0)
 router.get("/admin/overview", async (req, res) => {
   try {
-    const ordersTable = Database.table("orders");
-    const expensesTable = Database.table("expenses");
-    const usersTable = Database.table("users");
-    const entitlementsTable = Database.table("entitlements");
-
-    const allOrders = ordersTable.find();
-    const allExpenses = expensesTable.find();
     const now = new Date();
     const todayStr = now.toISOString().split("T")[0];
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
+    let allOrders = Database.table("orders").find();
+    let allExpenses = Database.table("expenses").find();
+    let allEntitlements = Database.table("entitlements").find();
+    let totalStudents = Database.table("users").count((u) => u.role === "student");
+
+    if (isConnected()) {
+      const [mongoOrders, mongoExpenses, mongoEntitlements, mongoStudentCount] = await Promise.all([
+        Order.find().sort({ createdAt: -1 }).lean(),
+        Expense.find().lean(),
+        Entitlement.find().lean(),
+        User.countDocuments({ role: "student" }),
+      ]);
+      if (mongoOrders.length > 0) {
+        allOrders = mongoOrders.map((o) => ({
+          ...o,
+          created_at: o.created_at || (o.createdAt ? new Date(o.createdAt).toISOString() : ""),
+          total_amount: o.total_amount ?? o.total ?? o.amount ?? 0,
+        }));
+      }
+      if (mongoExpenses.length > 0) allExpenses = mongoExpenses;
+      if (mongoEntitlements.length > 0) allEntitlements = mongoEntitlements;
+      totalStudents = mongoStudentCount;
+    }
+
     // Revenue calculations
     const paidOrders = allOrders.filter((o) => o.status === "paid" || o.status === "COMPLETED");
     const todayRevenue = paidOrders
-      .filter((o) => (o.created_at || "").startsWith(todayStr))
-      .reduce((sum, o) => sum + (o.total || o.total_amount || 0), 0);
+      .filter((o) => String(o.created_at || "").startsWith(todayStr))
+      .reduce((sum, o) => sum + Number(o.total ?? o.total_amount ?? o.amount ?? 0), 0);
 
     const monthRevenue = paidOrders
       .filter((o) => {
         const d = new Date(o.created_at);
         return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
       })
-      .reduce((sum, o) => sum + (o.total || o.total_amount || 0), 0);
+      .reduce((sum, o) => sum + Number(o.total ?? o.total_amount ?? o.amount ?? 0), 0);
 
     // Expenses calculations
     const monthExpenses = allExpenses
       .filter((e) => {
-        const d = new Date(e.expense_date || e.created_at);
+        const d = new Date(e.expense_date || e.created_at || e.createdAt);
         return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
       })
-      .reduce((sum, e) => sum + (e.amount || 0), 0);
+      .reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
     // Active students with valid entitlements
-    const activeStudents = entitlementsTable.find((e) => e.status === "active" && new Date(e.expires_at) >= now).length;
-    const totalStudents = usersTable.count((u) => u.role === "student");
+    const activeStudents = allEntitlements.filter((e) => e.status === "active" && new Date(e.expires_at) >= now).length;
 
     // Recent orders (last 10)
-    const recentOrders = [...allOrders].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 10);
+    const recentOrders = [...allOrders].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 10);
 
     res.status(200).json({
       success: true,
@@ -1425,7 +1444,7 @@ router.get("/admin/overview", async (req, res) => {
         monthRevenue,
         monthExpenses,
         netProfit: monthRevenue - monthExpenses,
-        newBookingsToday: allOrders.filter((o) => (o.created_at || "").startsWith(todayStr)).length,
+        newBookingsToday: allOrders.filter((o) => String(o.created_at || "").startsWith(todayStr)).length,
         totalBookings: allOrders.length,
         activeStudents: activeStudents || totalStudents,
         totalStudents,
@@ -1442,10 +1461,53 @@ router.get("/admin/orders", async (req, res) => {
   try {
     const ordersTable = Database.table("orders");
     const entitlementsTable = Database.table("entitlements");
-    const allEntitlements = entitlementsTable.find();
+    let rawOrders = ordersTable.find();
+    let allEntitlements = entitlementsTable.find();
     const now = new Date();
 
-    let orders = ordersTable.find().map((o) => {
+    if (isConnected()) {
+      const [mongoOrders, mongoEntitlements] = await Promise.all([
+        Order.find().sort({ createdAt: -1 }).lean(),
+        Entitlement.find().lean(),
+      ]);
+      const seenOrderIds = new Set();
+      const mergedOrders = [];
+      for (const o of mongoOrders) {
+        const oid = o.id || String(o._id);
+        seenOrderIds.add(oid);
+        mergedOrders.push({
+          ...o,
+          id: oid,
+          created_at: o.created_at || (o.createdAt ? new Date(o.createdAt).toISOString() : now.toISOString()),
+          total_amount: o.total_amount ?? o.total ?? o.amount ?? 0,
+          student_name: o.student_name || o.personal_details?.fullName || o.personal_details?.name || "",
+          user_email: o.user_email || o.userEmail || o.personal_details?.email || "",
+          personal_details: {
+            ...(o.personal_details || {}),
+            fullName: o.personal_details?.fullName || o.personal_details?.name || o.student_name || "",
+          },
+          items: Array.isArray(o.items)
+            ? o.items.map((item) => ({
+                id: item.id || item.item_id || "",
+                title: item.title || "Course Pass",
+                price: Number(item.price ?? item.price_at_purchase ?? 0),
+                quantity: Number(item.quantity || 1),
+              }))
+            : [],
+        });
+      }
+      for (const localOrd of rawOrders) {
+        if (!seenOrderIds.has(localOrd.id)) {
+          mergedOrders.push(localOrd);
+        }
+      }
+      rawOrders = mergedOrders;
+      if (mongoEntitlements.length > 0) {
+        allEntitlements = mongoEntitlements;
+      }
+    }
+
+    let orders = rawOrders.map((o) => {
       const linkedEnt =
         allEntitlements.find((e) => e.id === o.entitlement_id || e.order_id === o.id) ||
         allEntitlements
