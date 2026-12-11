@@ -261,8 +261,8 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white p-4 rounded-3xl border border-[#E7E4E7] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="relative w-full sm:w-80">
+      <div className="bg-white p-4 rounded-3xl border border-[#E7E4E7] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <div className="relative w-full lg:w-72 shrink-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -273,7 +273,7 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar scrollbar-none touch-pan-x">
+        <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
           {[
             { id: "all", label: "All" },
             { id: "active", label: "Active Passes" },
@@ -443,8 +443,8 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
 
       {/* Snapshot Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-[#E7E4E7] space-y-6 relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-8 shadow-2xl border border-[#E7E4E7] space-y-5 relative max-h-[92dvh] overflow-y-auto">
             <button
               onClick={() => setSelectedOrder(null)}
               className="absolute right-6 top-6 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"

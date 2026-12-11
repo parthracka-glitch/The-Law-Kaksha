@@ -1341,7 +1341,7 @@ export default function StudentDashboardPage() {
   const initials = studentName.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "AS";
 
   return (
-    <div className="min-h-screen bg-[#EEF3FB] flex select-none text-[#13264F]" style={{ fontFamily: "'Inter', system-ui, sans-serif" }} onContextMenu={(e) => e.preventDefault()}>
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#EEF3FB] flex select-none text-[#13264F]" style={{ fontFamily: "'Inter', system-ui, sans-serif" }} onContextMenu={(e) => e.preventDefault()}>
       {/* CSS DRM SECURITY PRINT BLOCKER */}
       <style jsx global>{`
         @media print {

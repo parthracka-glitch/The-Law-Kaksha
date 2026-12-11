@@ -433,7 +433,7 @@ export default function CheckoutPage() {
   // Render Order Success Screen
   if (completedOrder) {
     return (
-      <div className="min-h-screen bg-[#F7F7F5] flex flex-col justify-between">
+      <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F5] flex flex-col justify-between">
         <Navbar />
 
         <main className="flex-1 max-w-2xl mx-auto px-4 py-12 w-full space-y-6">
@@ -505,7 +505,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F7F5] flex flex-col justify-between">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F5] flex flex-col justify-between">
       <Navbar />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6">

@@ -353,7 +353,7 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between selection:bg-[#005A9C]/10 selection:text-[#005A9C]">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F8FAFC] flex flex-col justify-between selection:bg-[#005A9C]/10 selection:text-[#005A9C]">
       {/* Ambient background glow for refined depth */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-b from-[#005A9C]/6 to-transparent rounded-full blur-3xl opacity-70" />
@@ -802,7 +802,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+        <div className="min-h-screen w-full overflow-x-hidden bg-[#F8FAFC] flex items-center justify-center">
           <div className="w-8 h-8 border-2 border-[#005A9C] border-t-transparent rounded-full animate-spin" />
         </div>
       }
