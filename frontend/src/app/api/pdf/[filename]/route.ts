@@ -68,46 +68,18 @@ export async function GET(
       );
     }
 
-    // Check sample status (via query param, filename, or known sample units)
-    const isSampleParam =
-      url.searchParams.get("sample") === "true" ||
-      url.searchParams.get("sample") === "1" ||
-      url.searchParams.get("preview") === "true";
+    // Only treat files physically located in public/samples/ as unauthenticated sample previews
+    const samplesDir = path.join(process.cwd(), "public", "samples");
+    const isSampleFile = fs.existsSync(path.join(samplesDir, safeFilename));
 
-    const isSampleFile =
-      isSampleParam ||
-      lowerName.includes("sample") ||
-      lowerName.includes("preview") ||
-      lowerName.includes("infographic") ||
-      lowerName.includes("infogarphic") ||
-      lowerName.includes("unit-1") ||
-      lowerName.includes("unit_1") ||
-      lowerName.includes("unit 1") ||
-      lowerName.includes("unit-2") ||
-      lowerName.includes("unit_2") ||
-      lowerName.includes("unit 2") ||
-      lowerName.includes("unit-3") ||
-      lowerName.includes("unit_3") ||
-      lowerName.includes("unit 3") ||
-      lowerName.includes("part 1") ||
-      lowerName.includes("part1") ||
-      lowerName.includes("part 2") ||
-      lowerName.includes("part2") ||
-      lowerName.includes("general nature") ||
-      lowerName.includes("framework") ||
-      lowerName.includes("smart revision") ||
-      lowerName.includes("paper analysis") ||
-      lowerName.includes("practice questions");
-
-    // Authenticate request via Bearer header, URL query token, or cookie (SEC-06)
+    // Authenticate request via Bearer header or cookie (never accept JWT in URL query string)
     const authHeader = request.headers.get("authorization") || "";
     const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : "";
-    const queryToken = url.searchParams.get("token") || "";
     const cookieToken =
       request.cookies.get("lawkaksha_token")?.value ||
       request.cookies.get("token")?.value ||
       "";
-    const rawToken = bearerToken || queryToken || cookieToken;
+    const rawToken = bearerToken || cookieToken;
 
     const jwtSecret =
       process.env.JWT_SECRET ||

@@ -1004,35 +1004,30 @@ router.get("/checkout-item/:itemType/:itemId", requireAuth, async (req, res) => 
 });
 /**
  * GET /api/student/check-enrollment
- * Verifies if an email or authenticated student has an active course purchase
+ * Verifies if the authenticated student (or admin-queried student) has an active course purchase
  */
-router.get("/check-enrollment", async (req, res) => {
+router.get("/check-enrollment", requireAuth, async (req, res) => {
   try {
-    let email = req.query.email ? String(req.query.email).toLowerCase().trim() : null;
-    let studentId = req.query.studentId ? String(req.query.studentId).trim() : null;
-
-    // Check token if provided in header
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      try {
-        const token = authHeader.split(" ")[1];
-        const jwt = require("jsonwebtoken");
-        const { JWT_SECRET } = require("../middleware/authMiddleware");
-        const decoded = jwt.verify(token, JWT_SECRET);
-        if (decoded) {
-          if (!email && decoded.email) email = decoded.email.toLowerCase().trim();
-          if (!studentId && decoded.student_id) studentId = decoded.student_id;
-          if (decoded.role === "admin") {
-            return res.status(200).json({
-              success: true,
-              hasPurchasedCourse: true,
-              role: "admin",
-              message: "Administrator access granted.",
-            });
-          }
-        }
-      } catch (e) {}
+    const isAdminUser = req.user && (req.user.role === "admin" || req.user.isAdmin === true);
+    if (isAdminUser && !req.query.email && !req.query.studentId) {
+      return res.status(200).json({
+        success: true,
+        hasPurchasedCourse: true,
+        role: "admin",
+        message: "Administrator access granted.",
+      });
     }
+
+    const email = isAdminUser && req.query.email
+      ? String(req.query.email).toLowerCase().trim()
+      : req.user?.email
+      ? String(req.user.email).toLowerCase().trim()
+      : null;
+    const studentId = isAdminUser && req.query.studentId
+      ? String(req.query.studentId).trim()
+      : req.user?.student_id
+      ? String(req.user.student_id).trim()
+      : null;
 
     if (!email && !studentId) {
       return res.status(400).json({

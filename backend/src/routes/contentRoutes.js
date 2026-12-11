@@ -654,6 +654,23 @@ router.get("/content/gridfs/:fileId", optionalAuth, async (req, res) => {
       return res.status(404).json({ success: false, message: "File not found in cloud storage." });
     }
 
+    // Enforce zero-trust authorization against the owning ContentItem / Resource
+    const gidStr = String(gridDoc._id);
+    const parentItem =
+      (await ContentItem.findOne({ $or: [{ gridfsId: gidStr }, { gridfsId: fileId }, { cloudinaryPublicId: gidStr }] }).lean()) ||
+      (await Resource.findOne({ $or: [{ pdfUrl: { $regex: gidStr } }, { cloudinaryPublicId: gidStr }] }).lean());
+
+    const authResult = await authorizeContentAccess(req.user, parentItem || { isSample: false }, {
+      isSampleRequest: Boolean(parentItem?.isSample),
+    });
+    if (!authResult.allowed) {
+      return res.status(authResult.reason === "NO_LOGIN" ? 401 : 403).json({
+        success: false,
+        error: authResult.reason || "NO_ACCESS",
+        message: "Authentication and active course access are required to view this document.",
+      });
+    }
+
     res.setHeader("Cache-Control", "private, no-store, no-cache, must-revalidate");
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
@@ -684,6 +701,35 @@ router.get("/pdf/:filename", optionalAuth, async (req, res) => {
     } catch (_) {}
 
     const safeFilename = path.basename(cleanFileName);
+    const samplesDir = path.join(__dirname, "../../../frontend/public/samples");
+    const isPublicSampleFile = fs.existsSync(path.join(samplesDir, safeFilename));
+
+    // Resolve owning ContentItem / Resource to enforce zero-trust DRM authorization
+    let parentItem = null;
+    if (isConnected()) {
+      parentItem =
+        (await ContentItem.findOne({ $or: [{ fileName: safeFilename }, { fileName: cleanFileName }, { cloudinaryPublicId: safeFilename }] }).lean()) ||
+        (await Resource.findOne({ $or: [{ pdfUrl: { $regex: safeFilename.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") } }, { samplePdfUrl: { $regex: safeFilename.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") } }] }).lean());
+    } else {
+      parentItem =
+        Database.table("content_items").findOne((c) => c.fileName === safeFilename || c.fileName === cleanFileName) ||
+        Database.table("resources").findOne((r) => (r.pdfUrl || "").includes(safeFilename) || (r.samplePdfUrl || "").includes(safeFilename));
+    }
+
+    const isSampleRequested =
+      isPublicSampleFile ||
+      Boolean(parentItem?.isSample && (req.query.sample === "true" || req.query.sample === "1" || req.query.preview === "true"));
+
+    const authResult = await authorizeContentAccess(req.user, parentItem || { isSample: isPublicSampleFile }, {
+      isSampleRequest: isSampleRequested,
+    });
+    if (!authResult.allowed) {
+      return res.status(authResult.reason === "NO_LOGIN" ? 401 : 403).json({
+        success: false,
+        error: authResult.reason || "NO_ACCESS",
+        message: "Authentication and active course access are required to view this PDF.",
+      });
+    }
 
     // 1. Check MongoDB Atlas GridFS
     if (isConnected() && mongoose.connection.db) {

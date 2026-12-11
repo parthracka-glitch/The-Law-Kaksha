@@ -149,29 +149,6 @@ function LoginContent() {
           }),
         });
       } catch (networkErr: unknown) {
-        // Fallback for offline local dev admin testing if backend is temporarily unreachable
-        if (
-          portalMode === "admin" &&
-          cleanIdentifier.toLowerCase() === "admin@thelawkaksha.com" &&
-          (cleanPassword === "AdminSecurePassword2026!" || cleanPassword === "Admin@LawKaksha2026!")
-        ) {
-          const fallbackAdminSession = {
-            name: "The Law Kaksha Administrator",
-            email: "admin@thelawkaksha.com",
-            role: "admin",
-            token: `admin_token_${Date.now()}`,
-          };
-          localStorage.removeItem("lawkaksha_student_session");
-          localStorage.removeItem("lawkaksha_active_student");
-          localStorage.setItem("lawkaksha_admin_session", JSON.stringify(fallbackAdminSession));
-          localStorage.setItem("lawkaksha_admin_token", fallbackAdminSession.token);
-          localStorage.setItem("lawkaksha_token", fallbackAdminSession.token);
-          window.dispatchEvent(new Event("storage"));
-          window.dispatchEvent(new Event("lawkaksha_student_updated"));
-          const dest = redirectPath && redirectPath.startsWith("/admin") ? redirectPath : "/admin";
-          window.location.href = dest;
-          return;
-        }
         throw networkErr;
       }
 

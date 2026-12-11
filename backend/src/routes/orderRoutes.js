@@ -577,9 +577,43 @@ router.post("/orders/verify", handleVerifyPayment);
 router.post("/webhooks/razorpay", handleRazorpayWebhook);
 router.post("/webhook/razorpay", handleRazorpayWebhook);
 
-// 4. Order Reconcile & Status Endpoints
-router.get("/orders/:id/status", async (req, res) => {
+// 4. Order Reconcile & Status Endpoints (Authenticated Owner or Admin only)
+async function authorizeOrderCaller(req, orderIdOrNo) {
+  const user = req.user || {};
+  if (user.role === "admin" || user.isAdmin === true) return { allowed: true };
+
+  let order = Database.table("orders").findOne(
+    (o) => o.id === orderIdOrNo || o.order_no === orderIdOrNo || o.gateway_order_id === orderIdOrNo
+  );
+  if (!order && isConnected()) {
+    try {
+      const Order = require("../models/Order");
+      order = await Order.findOne({
+        $or: [{ id: orderIdOrNo }, { order_no: orderIdOrNo }, { gateway_order_id: orderIdOrNo }],
+      }).lean();
+    } catch (_) {}
+  }
+  if (!order) return { allowed: false, notFound: true };
+
+  const userEmail = String(user.email || "").toLowerCase().trim();
+  const orderEmail = String(order.customer_email || order.personal_details?.email || order.userEmail || "").toLowerCase().trim();
+  const isOwner =
+    (user.id && (order.user_id === user.id || order.userId === user.id)) ||
+    (user.student_id && (order.student_id === user.student_id || order.studentId === user.student_id)) ||
+    (userEmail && orderEmail && userEmail === orderEmail);
+
+  return { allowed: Boolean(isOwner) };
+}
+
+router.get("/orders/:id/status", requireAuth, async (req, res) => {
   try {
+    const authCheck = await authorizeOrderCaller(req, req.params.id);
+    if (authCheck.notFound) {
+      return res.status(404).json({ success: false, error: "ORDER_NOT_FOUND", message: "Order not found." });
+    }
+    if (!authCheck.allowed) {
+      return res.status(403).json({ success: false, message: "Forbidden: You do not have permission to inspect this order." });
+    }
     const result = await reconcileOrder(req.params.id);
     if (!result.success && result.error === "ORDER_NOT_FOUND") {
       return res.status(404).json(result);
@@ -591,8 +625,15 @@ router.get("/orders/:id/status", async (req, res) => {
   }
 });
 
-router.post("/orders/:id/reconcile", async (req, res) => {
+router.post("/orders/:id/reconcile", requireAuth, async (req, res) => {
   try {
+    const authCheck = await authorizeOrderCaller(req, req.params.id);
+    if (authCheck.notFound) {
+      return res.status(404).json({ success: false, error: "ORDER_NOT_FOUND", message: "Order not found." });
+    }
+    if (!authCheck.allowed) {
+      return res.status(403).json({ success: false, message: "Forbidden: You do not have permission to reconcile this order." });
+    }
     const result = await reconcileOrder(req.params.id);
     if (!result.success && result.error === "ORDER_NOT_FOUND") {
       return res.status(404).json(result);

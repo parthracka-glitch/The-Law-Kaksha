@@ -1003,6 +1003,31 @@ router.post(
       const originalName = req.file.originalname || "document";
       const extension = originalName.substring(originalName.lastIndexOf("."));
       const isPdf = req.file.mimetype === "application/pdf" || extension.toLowerCase() === ".pdf";
+
+      // Validate file magic bytes (prevents MIME/extension spoofing)
+      const buf = req.file.buffer;
+      const isPdfMagic = buf.length >= 5 && buf.subarray(0, 5).toString("ascii") === "%PDF-";
+      const isJpegMagic = buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+      const isPngMagic =
+        buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+      const isWebpMagic =
+        buf.length >= 12 &&
+        buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+        buf.subarray(8, 12).toString("ascii") === "WEBP";
+
+      if (isPdf && !isPdfMagic) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid PDF signature. Please upload a genuine PDF file.",
+        });
+      }
+      if (!isPdf && !isJpegMagic && !isPngMagic && !isWebpMagic) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid image signature. Only genuine JPEG, PNG, or WebP files are allowed.",
+        });
+      }
+
       const resource_type = isPdf ? "raw" : "image";
       const folder = isPdf ? "thelawkaksha/pdfs" : "thelawkaksha/covers";
 

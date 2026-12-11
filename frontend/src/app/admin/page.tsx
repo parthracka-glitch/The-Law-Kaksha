@@ -480,32 +480,6 @@ export default function AdminPortalPage() {
       }
     }
 
-    const authenticateAdmin = async (): Promise<string | null> => {
-      try {
-        const loginRes = await fetch(`${API_URL}/api/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier: "admin@thelawkaksha.com", password: "Admin@LawKaksha2026!" }),
-        });
-        const loginData = await loginRes.json();
-        if (loginData.success && loginData.token) {
-          const freshToken = loginData.token;
-          localStorage.setItem("lawkaksha_admin_token", freshToken);
-          const currentSess = JSON.parse(localStorage.getItem("lawkaksha_admin_session") || "{}");
-          localStorage.setItem("lawkaksha_admin_session", JSON.stringify({ ...currentSess, role: "admin", token: freshToken }));
-          return freshToken;
-        }
-      } catch (e) {
-        console.error("[Admin Auto-Auth Error]", e);
-      }
-      return null;
-    };
-
-    // Auto-authenticate if token is missing
-    if (!token && typeof window !== "undefined") {
-      token = (await authenticateAdmin()) || "";
-    }
-
     const headers: Record<string, string> = {};
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
@@ -524,26 +498,20 @@ export default function AdminPortalPage() {
       }
     }
 
-    let response = await fetch(`${API_URL}${endpoint}`, {
+    const response = await fetch(`${API_URL}${endpoint}`, {
       ...init,
       headers,
     });
 
-    // If 401 Unauthorized OR 403 Forbidden (e.g. token expired, invalid, or replaced by student session token), renew admin token and retry once
+    // If 401 Unauthorized OR 403 Forbidden, clear stale session and require fresh login
     if ((response.status === 401 || response.status === 403) && typeof window !== "undefined") {
-      const freshToken = await authenticateAdmin();
-      if (freshToken) {
-        token = freshToken;
-        headers["Authorization"] = `Bearer ${token}`;
-        response = await fetch(`${API_URL}${endpoint}`, {
-          ...init,
-          headers,
-        });
-      }
+      localStorage.removeItem("lawkaksha_admin_token");
+      localStorage.removeItem("lawkaksha_admin_session");
+      router.push("/login?redirect=/admin");
     }
 
     return response;
-  }, [API_URL]);
+  }, [API_URL, router]);
 
   // Load initial cache and sync with MongoDB Atlas
   useEffect(() => {
