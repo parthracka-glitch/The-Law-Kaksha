@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useTransition, useCallback } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -21,12 +20,9 @@ import {
   X,
   Lock,
   Unlock,
-  LogOut,
   ShieldCheck,
-  TrendingUp,
   ExternalLink,
   Key,
-  Menu,
   UploadCloud,
   Layers,
   RefreshCw,
@@ -37,13 +33,10 @@ import {
   Megaphone,
   Send,
   Share2,
-  ArrowRight,
   DollarSign,
   FileSpreadsheet,
   Settings,
   Tag,
-  RotateCcw,
-  Smartphone,
   GraduationCap,
   ArrowUp,
   ArrowDown,

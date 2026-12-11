@@ -17,14 +17,9 @@ import {
   ShoppingBag,
   RefreshCw,
   Lock,
-  Flame,
-  Scale,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { getApiBaseUrl } from "@/lib/api";
-import { StudentHeroCard } from "./StudentHeroCard";
 import { StudentCaseStudyHeroCarousel } from "./StudentCaseStudyHeroCarousel";
 import { StudentMetricStats } from "./StudentMetricStats";
 import { StudentMyCoursesList, StudentCourseProgressItem } from "./StudentMyCoursesList";
@@ -352,9 +347,6 @@ export function StudentDashboardHome({
   const quizSectionRef = useRef<HTMLDivElement>(null);
   const [promoSlideIndex, setPromoSlideIndex] = useState(0);
   const [isReconciling, setIsReconciling] = useState(false);
-  const [openAnswers, setOpenAnswers] = useState<Record<string, boolean>>({});
-  const [practicedCases, setPracticedCases] = useState<string[]>([]);
-
   const hasAccess = Boolean(hasCourseAccess || isCaUnlocked || isCsUnlocked || isAllAccessUnlocked);
 
   const displayWeeklyCases = useMemo(() => {

@@ -47,7 +47,6 @@ export async function GET(
 ) {
   try {
     const { filename } = await context.params;
-    const url = new URL(request.url);
     
     // Sanitize filename to prevent directory traversal and decode URL components
     const decodedFilename = decodeURIComponent(filename);
