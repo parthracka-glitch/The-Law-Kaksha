@@ -62,6 +62,22 @@ import { AdminExamCountdownAndQOTDTab } from "@/components/admin/AdminExamCountd
 import { AdminBroadcastTab } from "@/components/admin/AdminBroadcastTab";
 import { AdminCoursesContentTab } from "@/components/admin/AdminCoursesContentTab";
 import { AdminWebsiteCaseStudiesTab } from "@/components/admin/AdminWebsiteCaseStudiesTab";
+import { AdminSamplePdfsTab } from "@/components/admin/AdminSamplePdfsTab";
+import {
+  AdminDashboardOverview,
+  type DashboardOrderRecord,
+  type DashboardOverviewMetrics,
+} from "@/components/admin/AdminDashboardOverview";
+import { AdminStudentsTab } from "@/components/admin/AdminStudentsTab";
+import {
+  AdminSidebar,
+  AdminTopbar,
+  AdminModal,
+  AdminInput,
+  AdminSelect,
+  AdminButton,
+  type AdminQuickSearchResult,
+} from "@/components/admin/ui";
 
 const SHOW_MCQ_TAB = false;
 
@@ -142,8 +158,11 @@ export interface StudentRecord {
   latest_purchase_date?: string;
   updatedAt?: string;
   createdAt?: string;
+  created_at?: string;
   lastActiveAt?: string;
   unlockedItemIds?: string[];
+  activeDeviceId?: string;
+  activeDeviceName?: string;
 }
 
 export interface CaseStudyItem {
@@ -221,7 +240,7 @@ const INITIAL_CASES: CaseStudyItem[] = [
     badge: "ICAI FAVORITE",
     subject: "The Indian Contract Act, 1872",
     title: "Minor's Misrepresentation of Age & Specific Relief",
-    scenario: "A, a minor aged 17, fraudulently represented himself to be 21 years old and borrowed ₹50,000 from M, executing a mortgage deed over his ancestral property. Can M enforce the mortgage deed or recover the money under Section 68 or Section 33 of the Specific Relief Act?",
+    scenario: "A, a minor aged 17, fraudulently represented himself to be 21 years old and borrowed â‚¹50,000 from M, executing a mortgage deed over his ancestral property. Can M enforce the mortgage deed or recover the money under Section 68 or Section 33 of the Specific Relief Act?",
     modelAnswer: "1. Legal Provision: Under Mohori Bibee v. Dharmodas Ghose (1903), an agreement made by a minor is void ab initio. The rule of estoppel does not apply against a minor under Indian contract law.\n2. Application: Minor cannot be held personally liable to repay the loan, and mortgage deed is void.\n3. Relief: Under Section 33 of Specific Relief Act, 1963, the court may compel restitution if the money/property is traceable and justice requires it. M cannot enforce the mortgage.",
     precedent: "Mohori Bibee v. Dharmodas Ghose (1903) 30 IA 114; Leslie Ltd. v. Sheill (1914)",
     marks: "6/6 Marks",
@@ -242,7 +261,7 @@ const INITIAL_CASES: CaseStudyItem[] = [
     day: "Final Boss Friday",
     badge: "ICAI EXAM DRILL",
     subject: "The Companies Act, 2013",
-    title: "Lifting the Corporate Veil — Tax Evasion & Sham Company",
+    title: "Lifting the Corporate Veil â€” Tax Evasion & Sham Company",
     scenario: "Sir Dinshaw, a wealthy investor, formed four private investment companies wholly owned by him and transferred high-yield dividend securities into them. The companies carried on no business; dividends received were immediately returned to Sir Dinshaw as pretended interest-free loans. Can tax authorities disregard the corporate veil?",
     modelAnswer: "1. Legal Principle: A registered company is a separate legal person (Salomon v. Salomon & Co Ltd). However, courts will pierce or lift the corporate veil when corporate personality is used for tax evasion or fraudulent devices.\n2. Landmark Ruling: In Re Sir Dinshaw Maneckjee Petit (1927), it was ruled that where an entity is merely an agent or sham to evade tax, the veil will be disregarded.\n3. Conclusion: Income Tax Authorities are legally entitled to pierce the veil and assess the dividend income directly in Dinshaw's hands.",
     precedent: "In Re Dinshaw Maneckjee Petit AIR 1927 Bom 371; Salomon v. Salomon (1897)",
@@ -253,7 +272,7 @@ const INITIAL_CASES: CaseStudyItem[] = [
 const INITIAL_MCQ_TESTS: GoogleFormTestItem[] = [
   {
     id: "gtest-1",
-    title: "Weekly Mock Test 1 — Indian Contract Act (Sec 1-75)",
+    title: "Weekly Mock Test 1 â€” Indian Contract Act (Sec 1-75)",
     course: "ca",
     subject: "The Indian Contract Act, 1872",
     formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScD9L8n4n5v7x9m0/viewform",
@@ -265,7 +284,7 @@ const INITIAL_MCQ_TESTS: GoogleFormTestItem[] = [
   },
   {
     id: "gtest-2",
-    title: "Unit Test 2 — Sale of Goods Act & Caveat Emptor",
+    title: "Unit Test 2 â€” Sale of Goods Act & Caveat Emptor",
     course: "ca",
     subject: "The Sale of Goods Act, 1930",
     formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScD9L8n4n5v7x9m1/viewform",
@@ -277,7 +296,7 @@ const INITIAL_MCQ_TESTS: GoogleFormTestItem[] = [
   },
   {
     id: "gtest-3",
-    title: "CSEET Paper 2 Master Mock Drill — 8 Units",
+    title: "CSEET Paper 2 Master Mock Drill â€” 8 Units",
     course: "cs",
     subject: "Business Law & General Management",
     formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScD9L8n4n5v7x9m2/viewform",
@@ -298,6 +317,15 @@ export default function AdminPortalPage() {
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true);
+  const [adminProfile, setAdminProfile] = useState<{
+    name: string;
+    email?: string;
+    role: string;
+    avatarUrl?: string;
+  }>({
+    name: "Admin",
+    role: "Administrator",
+  });
 
   type TabType =
     | "overview"
@@ -319,7 +347,8 @@ export default function AdminPortalPage() {
     | "broadcast"
     | "student_cases"
     | "website_quiz"
-    | "website_case_studies";
+    | "website_case_studies"
+    | "sample_pdfs";
   const [activeTab, _setActiveTab] = useState<TabType>("overview");
   const [, startTabTransition] = useTransition();
 
@@ -357,7 +386,7 @@ export default function AdminPortalPage() {
   // Announcement Banner state
   const [announcement, setAnnouncement] = useState<AnnouncementSetting>({
     enabled: true,
-    text: "⚡ Special CA Foundation & CSEET Study Passes available at introductory ₹99/month!",
+    text: "âš¡ Special CA Foundation & CSEET Study Passes available at introductory â‚¹99/month!",
     badge: "OFFER",
     link: "/courses",
     target: "all",
@@ -392,6 +421,8 @@ export default function AdminPortalPage() {
   const [resources, setResources] = useState<ResourceItem[]>(INITIAL_RESOURCES);
   const [subscriptions, setSubscriptions] = useState<SubscriptionRecord[]>(INITIAL_SUBSCRIPTIONS);
   const [students, setStudents] = useState<StudentRecord[]>(INITIAL_STUDENTS);
+  const [ordersList, setOrdersList] = useState<DashboardOrderRecord[]>([]);
+  const [overviewMetrics, setOverviewMetrics] = useState<DashboardOverviewMetrics | null>(null);
   const [cases, setCases] = useState<CaseStudyItem[]>(INITIAL_CASES);
   const [mcqTests, setMcqTests] = useState<GoogleFormTestItem[]>(INITIAL_MCQ_TESTS);
   const [coupons, setCoupons] = useState<CouponRecord[]>(INITIAL_COUPONS);
@@ -419,6 +450,8 @@ export default function AdminPortalPage() {
   const [productModal, setProductModal] = useState<{ open: boolean; mode: "add" | "edit"; data: Partial<ProductItem> }>({ open: false, mode: "add", data: {} });
   const [resourceModal, setResourceModal] = useState<{ open: boolean; mode: "add" | "edit"; data: Partial<ResourceItem> }>({ open: false, mode: "add", data: {} });
   const [studentModal, setStudentModal] = useState<{ open: boolean; mode: "add" | "edit"; data: Partial<StudentRecord> }>({ open: false, mode: "add", data: {} });
+  const [isSavingStudent, setIsSavingStudent] = useState<boolean>(false);
+  const [studentFormError, setStudentFormError] = useState<string>("");
   const [subModal, setSubModal] = useState<{ open: boolean; mode: "add" | "edit"; data: Partial<SubscriptionRecord> }>({ open: false, mode: "add", data: {} });
   const [caseModal, setCaseModal] = useState<{ open: boolean; mode: "add" | "edit"; data: Partial<CaseStudyItem> }>({ open: false, mode: "add", data: {} });
   const [mcqModal, setMcqModal] = useState<{ open: boolean; mode: "add" | "edit"; data: Partial<GoogleFormTestItem> }>({ open: false, mode: "add", data: {} });
@@ -440,7 +473,7 @@ export default function AdminPortalPage() {
           if (sess && sess.role === "admin" && sess.token) {
             token = sess.token;
           }
-        } catch {}
+        } catch { }
       }
       if (!token) {
         token = localStorage.getItem("lawkaksha_token") || "";
@@ -517,13 +550,15 @@ export default function AdminPortalPage() {
     if (typeof window !== "undefined") {
       const adminSessionStr = localStorage.getItem("lawkaksha_admin_session");
       let isValidAdmin = false;
+      let parsedSession: Record<string, unknown> | null = null;
       if (adminSessionStr) {
         try {
           const parsed = JSON.parse(adminSessionStr);
           if (parsed && parsed.role === "admin") {
             isValidAdmin = true;
+            parsedSession = parsed;
           }
-        } catch {}
+        } catch { }
       }
 
       if (!isValidAdmin) {
@@ -531,6 +566,22 @@ export default function AdminPortalPage() {
         setIsCheckingAuth(false);
         router.push("/login?redirect=/admin");
         return;
+      }
+
+      if (parsedSession) {
+        const rawName = typeof parsedSession.name === "string" ? parsedSession.name.trim() : "";
+        const rawEmail = typeof parsedSession.email === "string" ? parsedSession.email.trim() : "";
+        const rawAvatar =
+          (typeof parsedSession.avatar === "string" && parsedSession.avatar) ||
+          (typeof parsedSession.picture === "string" && parsedSession.picture) ||
+          (typeof parsedSession.image === "string" && parsedSession.image) ||
+          undefined;
+        setAdminProfile({
+          name: rawName || (rawEmail ? rawEmail.split("@")[0] : "Admin"),
+          email: rawEmail || undefined,
+          role: "Administrator",
+          avatarUrl: rawAvatar,
+        });
       }
 
       setIsAuthorized(true);
@@ -590,7 +641,7 @@ export default function AdminPortalPage() {
       // 2. Load live data from MongoDB Atlas
       const syncWithAtlas = async () => {
         try {
-          const [pRes, rRes, sRes, stdRes, cRes, mRes, cpRes, exRes, qRes, annRes, pbRes] = await Promise.allSettled([
+          const [pRes, rRes, sRes, stdRes, cRes, mRes, cpRes, exRes, qRes, annRes, pbRes, ordRes, ovRes] = await Promise.allSettled([
             adminFetch(`/api/admin/products`).then((r) => r.json()),
             adminFetch(`/api/admin/resources`).then((r) => r.json()),
             adminFetch(`/api/admin/subscriptions`).then((r) => r.json()),
@@ -602,6 +653,8 @@ export default function AdminPortalPage() {
             adminFetch(`/api/admin/qotd`).then((r) => r.json()),
             adminFetch(`/api/admin/announcement`).then((r) => r.json()),
             adminFetch(`/api/admin/promo-banners`).then((r) => r.json()),
+            adminFetch(`/api/admin/orders`).then((r) => r.json()),
+            adminFetch(`/api/admin/overview`).then((r) => r.json()),
           ]);
 
           if (pRes.status === "fulfilled" && Array.isArray(pRes.value?.products)) {
@@ -645,6 +698,12 @@ export default function AdminPortalPage() {
           if (pbRes.status === "fulfilled" && pbRes.value?.promoBanners) {
             setPromoBanners(pbRes.value.promoBanners);
             localStorage.setItem("lawkaksha_admin_promo_banners", JSON.stringify(pbRes.value.promoBanners));
+          }
+          if (ordRes.status === "fulfilled" && ordRes.value?.success && Array.isArray(ordRes.value?.data)) {
+            setOrdersList(ordRes.value.data);
+          }
+          if (ovRes.status === "fulfilled" && ovRes.value?.success && ovRes.value?.overview) {
+            setOverviewMetrics(ovRes.value.overview);
           }
           setIsAtlasConnected(true);
         } catch (err) {
@@ -707,7 +766,7 @@ export default function AdminPortalPage() {
 
   const activeStudentsCount = useMemo(() => students.filter((s) => s.is_active).length, [students]);
   const activeSubsCount = useMemo(() => subscriptions.filter((s) => s.accessStatus === "Active").length, [subscriptions]);
-  
+
   const expiringSoonCount = useMemo(() => {
     return subscriptions.filter(
       (s) => s.accessStatus === "Active" && s.daysRemaining !== undefined && s.daysRemaining <= 5
@@ -780,7 +839,7 @@ export default function AdminPortalPage() {
   const getWhatsAppReminderUrl = (sub: SubscriptionRecord) => {
     const cleanPhone = (sub.phone || "").replace(/[^0-9]/g, "");
     const daysText = sub.daysRemaining !== undefined ? `${sub.daysRemaining} days` : "soon";
-    const message = `Hello ${sub.studentName}! 👋\n\nYour 30-Day Study Pass for *${sub.item}* at *The Law Kaksha* is expiring in ${daysText}.\n\nRenew your pass for ₹99 now to keep your DRM in-web notes, PYQs, and cases active:\n👉 https://thelawkaksha.com/checkout?renew=true&student=${encodeURIComponent(sub.studentRoll || sub.studentName)}\n\nBest regards,\nThe Law Kaksha Academic Team`;
+    const message = `Hello ${sub.studentName}! ðŸ‘‹\n\nYour 30-Day Study Pass for *${sub.item}* at *The Law Kaksha* is expiring in ${daysText}.\n\nRenew your pass for â‚¹99 now to keep your DRM in-web notes, PYQs, and cases active:\nðŸ‘‰ https://thelawkaksha.com/checkout?renew=true&student=${encodeURIComponent(sub.studentRoll || sub.studentName)}\n\nBest regards,\nThe Law Kaksha Academic Team`;
     return `https://wa.me/${cleanPhone.length >= 10 ? (cleanPhone.startsWith("91") ? cleanPhone : "91" + cleanPhone) : ""}?text=${encodeURIComponent(message)}`;
   };
 
@@ -823,6 +882,54 @@ export default function AdminPortalPage() {
     }
   };
 
+  const quickSearchResults: AdminQuickSearchResult[] = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const results: AdminQuickSearchResult[] = [];
+    students.forEach((s) => {
+      if (
+        (s.name || "").toLowerCase().includes(q) ||
+        (s.email || "").toLowerCase().includes(q) ||
+        (s.student_id || "").toLowerCase().includes(q)
+      ) {
+        results.push({
+          id: s.id,
+          label: s.name || "Student",
+          sublabel: s.email || s.student_id || "",
+          category: "Student",
+          targetTab: "students",
+        });
+      }
+    });
+    products.forEach((p) => {
+      if ((p.title || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q)) {
+        results.push({
+          id: p.id,
+          label: p.title || "Course",
+          sublabel: p.category || "Study Material",
+          category: "Course",
+          targetTab: "books_and_notes",
+        });
+      }
+    });
+    subscriptions.forEach((sub) => {
+      if (
+        (sub.studentName || "").toLowerCase().includes(q) ||
+        (sub.email || "").toLowerCase().includes(q) ||
+        (sub.item || "").toLowerCase().includes(q)
+      ) {
+        results.push({
+          id: sub.id,
+          label: sub.studentName || "Subscription",
+          sublabel: sub.item || sub.email || "",
+          category: "Pass",
+          targetTab: "subscriptions",
+        });
+      }
+    });
+    return results.slice(0, 8);
+  }, [searchQuery, students, products, subscriptions]);
+
   if (isCheckingAuth || !isAuthorized) {
     return (
       <div className="min-h-screen bg-[#F7F7F5] flex flex-col items-center justify-center p-6 text-center font-sans">
@@ -839,6 +946,7 @@ export default function AdminPortalPage() {
     "broadcast",
     "carousel",
     "website_case_studies",
+    "sample_pdfs",
     "website_quiz",
     "settings",
     "offers",
@@ -850,14 +958,14 @@ export default function AdminPortalPage() {
     activeTab === "overview"
       ? "overview"
       : activeTab === "students"
-      ? "students"
-      : STUDENT_DASHBOARD_TABS.includes(activeTab)
-      ? "student_dashboard"
-      : MATERIALS_TABS.includes(activeTab)
-      ? "materials"
-      : SALES_TABS.includes(activeTab)
-      ? "sales"
-      : "website";
+        ? "students"
+        : STUDENT_DASHBOARD_TABS.includes(activeTab)
+          ? "student_dashboard"
+          : MATERIALS_TABS.includes(activeTab)
+            ? "materials"
+            : SALES_TABS.includes(activeTab)
+              ? "sales"
+              : "website";
 
   const SHORTLISTED_NAV = [
     {
@@ -938,165 +1046,71 @@ export default function AdminPortalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex font-sans">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[var(--lk-admin-bg)] flex font-sans text-[var(--lk-admin-text)]">
       {/* TOAST NOTIFICATION */}
       {toastMsg && (
-        <div className="fixed top-5 right-5 z-50 px-4 py-2.5 rounded-full bg-[#0A192F] text-white text-xs font-semibold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="fixed top-5 right-5 z-50 px-4 py-2.5 rounded-full bg-[var(--lk-admin-text)] text-white text-xs font-semibold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
           <CheckCircle2 className="w-4 h-4 text-[#38BDF8]" />
           <span>{toastMsg}</span>
         </div>
       )}
 
-      {/* MOBILE SIDEBAR BACKDROP */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* 1. SHORTLISTED MINIMAL SIDEBAR */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-white border-r border-[#CBD5E1] flex flex-col min-h-screen transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 ${
-        sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-      }`}>
-        {/* LOGO & ADMIN BADGE */}
-        <div className="px-4 pt-5 pb-4 border-b border-[#E2E8F0]">
-          <div className="flex items-center justify-between gap-2">
-            <Link href="/" className="flex items-center shrink-0">
-              <div className="relative h-8 w-28">
-                <Image src="/assets/logo-transparent.png" alt="The Law Kaksha" fill className="object-contain object-left" priority />
-              </div>
-            </Link>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#005A9C]" />
-              <span className="text-[11px] font-bold text-[#005A9C]">Admin Dashboard</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 5 SHORTLISTED NAVIGATION HUBS */}
-        <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-          {SHORTLISTED_NAV.map((nav) => {
-            const Icon = nav.icon;
-            const isNavActive = activeHub === nav.id;
-            return (
-              <button
-                key={nav.id}
-                type="button"
-                onClick={() => {
-                  if (nav.id === "student_dashboard") {
-                    setActiveTab((prev) => (STUDENT_DASHBOARD_TABS.includes(prev) ? prev : nav.defaultTab));
-                  } else if (nav.id === "materials") {
-                    setActiveTab((prev) => (MATERIALS_TABS.includes(prev) ? prev : nav.defaultTab));
-                  } else if (nav.id === "sales") {
-                    setActiveTab((prev) => (SALES_TABS.includes(prev) ? prev : nav.defaultTab));
-                  } else if (nav.id === "website") {
-                    setActiveTab((prev) => (WEBSITE_TABS.includes(prev) ? prev : nav.defaultTab));
-                  } else {
-                    setActiveTab(nav.defaultTab);
-                  }
-                  setSearchQuery("");
-                  setSidebarOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-semibold transition-all duration-150 cursor-pointer text-left min-h-[46px] ${
-                  isNavActive
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold border border-[#BFDBFE] shadow-xs"
-                    : "text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0A192F]"
-                }`}
-              >
-                <Icon className={`shrink-0 ${isNavActive ? "text-[#005A9C]" : "text-[#64748B]"}`} style={{ width: 18, height: 18 }} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold leading-tight">{nav.label}</p>
-                  <p className={`text-[11px] font-medium truncate mt-0.5 ${isNavActive ? "text-[#005A9C]" : "text-[#64748B]"}`}>{nav.description}</p>
-                </div>
-                {nav.badge !== undefined && (typeof nav.badge === "number" ? nav.badge > 0 : Boolean(nav.badge)) && (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    nav.badge === "LIVE"
-                      ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                      : isNavActive
-                      ? "bg-[#DBEAFE] text-[#005A9C]"
-                      : "bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]"
-                  }`}>
-                    {nav.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* BOTTOM ADMIN PROFILE */}
-        <div className="p-3.5 border-t border-[#E2E8F0]">
-          <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
-            <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#005A9C] text-xs font-bold flex items-center justify-center shrink-0 shadow-xs border border-[#BFDBFE]">
-              AD
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-[#0A192F] truncate">The Law Kaksha</p>
-              <p className="text-[11px] text-[#475569] font-medium leading-none mt-0.5">Admin Dashboard</p>
-            </div>
-            <button
-              onClick={handleLogout}
-              title="Log Out"
-              className="p-1.5 rounded-xl text-[#64748B] hover:text-[#DC2626] hover:bg-rose-50 transition-colors cursor-pointer"
-            >
-              <LogOut style={{ width: 14, height: 14 }} />
-            </button>
-          </div>
-        </div>
-      </aside>
+      {/* 1. REDESIGNED ADMIN SIDEBAR */}
+      <AdminSidebar
+        navItems={SHORTLISTED_NAV}
+        activeHub={activeHub}
+        onSelectHub={(hubId) => {
+          const nav = SHORTLISTED_NAV.find((n) => n.id === hubId);
+          if (!nav) return;
+          if (hubId === "student_dashboard") {
+            setActiveTab((prev) => (STUDENT_DASHBOARD_TABS.includes(prev) ? prev : nav.defaultTab));
+          } else if (hubId === "materials") {
+            setActiveTab((prev) => (MATERIALS_TABS.includes(prev) ? prev : nav.defaultTab));
+          } else if (hubId === "sales") {
+            setActiveTab((prev) => (SALES_TABS.includes(prev) ? prev : nav.defaultTab));
+          } else if (hubId === "website") {
+            setActiveTab((prev) => (WEBSITE_TABS.includes(prev) ? prev : nav.defaultTab));
+          } else {
+            setActiveTab(nav.defaultTab);
+          }
+          setSearchQuery("");
+          setSidebarOpen(false);
+        }}
+        sidebarOpen={sidebarOpen}
+        onCloseSidebar={() => setSidebarOpen(false)}
+        onLogout={handleLogout}
+        adminName={adminProfile.name}
+        adminRole={adminProfile.role}
+        adminEmail={adminProfile.email}
+        adminAvatarUrl={adminProfile.avatarUrl}
+      />
 
       {/* 2. MAIN CONTENT AREA */}
-      <main className="flex-1 min-w-0 overflow-auto">
-        {/* STICKY TOP HEADER */}
-        <header className="sticky top-0 z-20 bg-white border-b border-[#CBD5E1] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-white border border-[#CBD5E1] text-[#0A192F] hover:bg-[#F8FAFC] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
-              aria-label="Open menu"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div>
-              <h1 className="text-base font-bold text-[#0A192F]">
-                {HUB_HEADERS[activeHub]?.title || "Admin Dashboard"}
-              </h1>
-              <p className="text-xs text-[#475569] font-medium leading-none mt-1">
-                {HUB_HEADERS[activeHub]?.subtitle || "The Law Kaksha Admin Control Center"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("books_and_notes");
-                setQuickUploadTrigger((n) => n + 1);
-              }}
-              className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold shadow-xs transition-all cursor-pointer min-h-[38px]"
-              title="Upload PDF Study Material from Phone or Computer"
-            >
-              <UploadCloud className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Upload PDF</span>
-              <span className="sm:hidden">Upload</span>
-            </button>
-            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
-              isAtlasConnected
-                ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                : "bg-amber-50 text-amber-800 border-amber-300"
-            }`}>
-              <span className={`w-2 h-2 rounded-full shrink-0 ${isAtlasConnected ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
-              <span className="hidden sm:inline font-bold">{isAtlasConnected ? "Database Connected" : "Local Sync Active"}</span>
-              <span className="sm:hidden font-bold">{isAtlasConnected ? "Live DB" : "Sync"}</span>
-            </div>
-          </div>
-        </header>
+      <main className="lk-admin-main-container flex-1 min-w-0 overflow-auto">
+        {/* STICKY TOP NAVIGATION */}
+        <AdminTopbar
+          title={HUB_HEADERS[activeHub]?.title || "Admin Dashboard"}
+          subtitle={HUB_HEADERS[activeHub]?.subtitle}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchResults={quickSearchResults}
+          onSelectSearchResult={(res) => {
+            setActiveTab(res.targetTab as TabType);
+          }}
+          onOpenMobileMenu={() => setSidebarOpen(true)}
+          onUploadPdf={() => {
+            setActiveTab("books_and_notes");
+            setQuickUploadTrigger((n) => n + 1);
+          }}
+          isAtlasConnected={isAtlasConnected}
+          announcementLive={announcement.enabled}
+          onNavigateTab={(tab) => setActiveTab(tab as TabType)}
+          adminName={adminProfile.name}
+          adminAvatarUrl={adminProfile.avatarUrl}
+        />
 
         {/* TAB WORKSPACES */}
-        <div className="p-3 sm:p-6 space-y-6 max-w-6xl">
+        <div className="p-4 sm:p-6 lg:p-7 space-y-6 w-full max-w-[1600px] mx-auto">
 
           {/* SUB-NAV PILLS FOR STUDENT DASHBOARD */}
           {activeHub === "student_dashboard" && (
@@ -1104,11 +1118,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("cases")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "cases" || activeTab === "student_cases"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "cases" || activeTab === "student_cases"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Flame className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Weekly Case Studies (3 of the Week)</span>
@@ -1119,11 +1132,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("promo_banners")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "promo_banners"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "promo_banners"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <BookOpen className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Student Codex Passes</span>
@@ -1137,11 +1149,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("books_and_notes")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "books_and_notes"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "books_and_notes"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <BookOpen className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Books & Notes</span>
@@ -1152,11 +1163,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("cases")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "cases"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "cases"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Flame className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Case Studies</span>
@@ -1168,11 +1178,10 @@ export default function AdminPortalPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("mcq")}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                    activeTab === "mcq"
-                      ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                      : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                  }`}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "mcq"
+                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                    }`}
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#005A9C]" />
                   <span>MCQ Tests</span>
@@ -1184,11 +1193,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("exam_countdown_qotd")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "exam_countdown_qotd" || activeTab === "qotd"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "exam_countdown_qotd" || activeTab === "qotd"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Calendar className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Exam Dates &amp; QOTD</span>
@@ -1202,11 +1210,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("orders")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "orders"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "orders"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <CreditCard className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Orders & Bookings</span>
@@ -1214,11 +1221,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("subscriptions")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "subscriptions"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "subscriptions"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Key className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Subscriptions</span>
@@ -1229,11 +1235,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("coupons")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "coupons"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "coupons"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Percent className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Coupons</span>
@@ -1244,11 +1249,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("payments")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "payments"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "payments"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Payments Ledger</span>
@@ -1256,11 +1260,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("expenses")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "expenses"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "expenses"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <DollarSign className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Expenses & P&L</span>
@@ -1274,11 +1277,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("broadcast")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "broadcast"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "broadcast"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Megaphone className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Announcement Bar</span>
@@ -1289,11 +1291,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("carousel")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "carousel"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "carousel"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Layers className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Hero Slider</span>
@@ -1301,23 +1302,32 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("website_case_studies")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "website_case_studies"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "website_case_studies"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Scale className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Website Case Studies</span>
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab("sample_pdfs")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "sample_pdfs"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#005A9C]" />
+                <span>Sample PDFs</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab("website_quiz")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "website_quiz"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "website_quiz"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Daily Quiz</span>
@@ -1325,11 +1335,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("offers")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "offers"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "offers"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Tag className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Offers & Promos</span>
@@ -1337,11 +1346,10 @@ export default function AdminPortalPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("settings")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "settings"
-                    ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
-                    : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "settings"
+                  ? "bg-[#EFF6FF] text-[#005A9C] font-bold shadow-xs border border-[#BFDBFE]"
+                  : "text-[#475569] hover:text-[#0A192F] hover:bg-[#F8FAFC]"
+                  }`}
               >
                 <Settings className="w-3.5 h-3.5 text-[#005A9C]" />
                 <span>Brand & Site Info</span>
@@ -1353,2033 +1361,1547 @@ export default function AdminPortalPage() {
           <div key={activeTab} className="tab-panel-smooth">
             {/* TAB 1: OVERVIEW */}
             {activeTab === "overview" && (
-            <div className="space-y-6">
-              {/* TOP HERO BANNER */}
-              <div className="rounded-3xl bg-gradient-to-r from-[#EFF6FF] via-[#E0F2FE] to-[#DBEAFE] p-6 text-[#0A192F] border border-[#BFDBFE] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-                <div className="space-y-1">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#005A9C] bg-white px-2.5 py-0.5 rounded-full border border-[#BFDBFE]">Admin Operations Portal</span>
-                  <h2 className="text-2xl font-bold text-[#0A192F] mt-1">Dashboard Overview</h2>
-                  <p className="text-[#334155] text-xs sm:text-sm font-medium leading-relaxed max-w-lg">
-                    Real-time overview of active student passes, DRM codices, daily case studies, and live revenue.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-center bg-white/95 rounded-2xl p-4 min-w-[100px] border border-[#BFDBFE] shadow-xs">
-                    <TrendingUp className="w-5 h-5 text-[#005A9C] mx-auto mb-1" />
-                    <p className="text-xl font-bold text-[#0A192F]">₹{totalRevenue.toLocaleString()}</p>
-                    <p className="text-[10px] text-[#475569] uppercase tracking-wide font-bold">Total Sales</p>
-                  </div>
-                  <div className="text-center bg-white/95 rounded-2xl p-4 min-w-[100px] border border-[#BFDBFE] shadow-xs">
-                    <Key className="w-5 h-5 text-[#005A9C] mx-auto mb-1" />
-                    <p className="text-xl font-bold text-[#0A192F]">{activeSubsCount}</p>
-                    <p className="text-[10px] text-[#475569] uppercase tracking-wide font-bold">Active Passes</p>
-                  </div>
-                </div>
-              </div>
+              <AdminDashboardOverview
+                adminName={adminProfile.name}
+                students={students}
+                products={products}
+                resourcesCount={resources.length}
+                orders={ordersList}
+                overviewMetrics={overviewMetrics}
+                subscriptionRevenueFallback={totalRevenue}
+                activeStudentsCount={activeStudentsCount}
+                announcement={announcement}
+                promoBanners={promoBanners}
+                onNavigateTab={(tab) => setActiveTab(tab as TabType)}
+                onAddStudent={() =>
+                  setStudentModal({
+                    open: true,
+                    mode: "add",
+                    data: { is_active: true, drm_access: true, target_exam: "CA Foundation Paper 2" },
+                  })
+                }
+                onUploadNotes={() => {
+                  setActiveTab("books_and_notes");
+                  setMaterialSubTab("books");
+                }}
+                onNewCoupon={() => {
+                  setActiveTab("coupons");
+                  setCouponModal({
+                    open: true,
+                    mode: "add",
+                    data: { status: "Active", discountPercent: 15, minOrder: 99, maxUses: 100 },
+                  });
+                }}
+                onOpenCarousel={() => setActiveTab("carousel")}
+              />
+            )}
 
-              {/* QUICK OWNER SHORTCUTS */}
-              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#CBD5E1] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#005A9C] shrink-0">
-                    <Sparkles className="w-4 h-4 text-[#005A9C]" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#0A192F]">Owner Quick Shortcuts</h4>
-                    <p className="text-[11px] text-[#475569] font-medium">Fastest actions for everyday management.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setStudentModal({ open: true, mode: "add", data: { is_active: true, drm_access: true, target_exam: "CA Foundation Paper 2" } })}
-                    className="px-3.5 py-2 rounded-full bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Student</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab("books_and_notes");
-                      setMaterialSubTab("books");
-                    }}
-                    className="px-3.5 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
-                  >
-                    <BookOpen className="w-3.5 h-3.5 text-[#005A9C]" />
-                    <span>Upload Notes</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab("coupons");
-                      setCouponModal({ open: true, mode: "add", data: { status: "Active", discountPercent: 15, minOrder: 99, maxUses: 100 } });
-                    }}
-                    className="px-3.5 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
-                  >
-                    <Percent className="w-3.5 h-3.5 text-[#005A9C]" />
-                    <span>New Coupon</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("carousel")}
-                    className="px-3.5 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
-                  >
-                    <Layers className="w-3.5 h-3.5 text-[#005A9C]" />
-                    <span>Homepage Carousel</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* STAT CARDS - CLICKABLE WITH HOVER */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("books_and_notes")}
-                  className="bg-white rounded-3xl p-5 border border-[#CBD5E1] hover:border-[#005A9C] hover:shadow-md text-left transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#005A9C] flex items-center justify-center border border-[#BFDBFE] group-hover:bg-[#DBEAFE] transition-colors">
-                      <BookOpen className="w-5 h-5" />
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#64748B] group-hover:text-[#005A9C] group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                  <p className="text-xs text-[#475569] font-bold uppercase tracking-wider">Study Materials</p>
-                  <h3 className="text-xl font-bold text-[#0A192F] mt-0.5">{products.length + resources.length} Items</h3>
-                  <p className="text-[11px] text-[#005A9C] font-semibold mt-1">{products.length} Books • {resources.length} Notes</p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("subscriptions")}
-                  className="bg-white rounded-3xl p-5 border border-[#CBD5E1] hover:border-[#005A9C] hover:shadow-md text-left transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#005A9C] flex items-center justify-center border border-[#BFDBFE] group-hover:bg-[#DBEAFE] transition-colors">
-                      <CreditCard className="w-5 h-5" />
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#64748B] group-hover:text-[#005A9C] group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                  <p className="text-xs text-[#475569] font-bold uppercase tracking-wider">Subscriptions</p>
-                  <h3 className="text-xl font-bold text-[#0A192F] mt-0.5">{subscriptions.length} Passes</h3>
-                  <p className="text-[11px] text-[#005A9C] font-semibold mt-1">{activeSubsCount} Active Passes</p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("students")}
-                  className="bg-white rounded-3xl p-5 border border-[#CBD5E1] hover:border-[#005A9C] hover:shadow-md text-left transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#005A9C] flex items-center justify-center border border-[#BFDBFE] group-hover:bg-[#DBEAFE] transition-colors">
-                      <Users className="w-5 h-5" />
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#64748B] group-hover:text-[#005A9C] group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                  <p className="text-xs text-[#475569] font-bold uppercase tracking-wider">Students Directory</p>
-                  <h3 className="text-xl font-bold text-[#0A192F] mt-0.5">{students.length} Registered</h3>
-                  <p className="text-[11px] text-[#005A9C] font-semibold mt-1">{activeStudentsCount} Active Access</p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("students")}
-                  className="bg-white rounded-3xl p-5 border border-[#CBD5E1] hover:border-[#005A9C] hover:shadow-md text-left transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#005A9C] flex items-center justify-center border border-[#BFDBFE] group-hover:bg-[#DBEAFE] transition-colors">
-                      <ShieldCheck className="w-5 h-5 text-[#005A9C]" />
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#64748B] group-hover:text-[#005A9C] group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                  <p className="text-xs text-[#475569] font-bold uppercase tracking-wider">DRM Protection</p>
-                  <h3 className="text-xl font-bold text-[#0A192F] mt-0.5">Active</h3>
-                  <p className="text-[11px] text-[#005A9C] font-semibold mt-1">1-Click Toggle Mode</p>
-                </button>
-              </div>
-
-              {/* LIVE ANNOUNCEMENT STATUS SHORTCUT IN OVERVIEW */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#CBD5E1] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3.5">
-                  <div
-                    className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${
-                      announcement.enabled
-                        ? "bg-emerald-50 border-emerald-300 text-emerald-800"
-                        : "bg-[#F1F5F9] border-[#CBD5E1] text-[#64748B]"
-                    }`}
-                  >
-                    <Megaphone className="w-5 h-5" />
-                  </div>
+            {/* ========================================================================= */}
+            {/* TAB: CODEX PROMO BANNERS / PASSES EDITOR                                  */}
+            {/* ========================================================================= */}
+            {activeTab === "promo_banners" && (
+              <div className="space-y-6 animate-in fade-in">
+                {/* TOP HEADER & CONTROLS */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-[#0A192F]">Live Website Announcement Bar</h3>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          announcement.enabled
-                            ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                            : "bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]"
-                        }`}
-                      >
-                        {announcement.enabled ? "● Active & Visible" : "○ Currently Hidden"}
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EFF6FF] text-[#005A9C] border border-[#BFDBFE]">
+                        Student Dashboard Passes
                       </span>
+                      <span className="text-xs text-[#475569]">Live Synced with /student</span>
                     </div>
-                    <p className="text-xs text-[#475569] font-medium mt-0.5">
-                      {announcement.enabled
-                        ? (announcement.text || "Your marquee announcement is broadcasting across the site.")
-                        : "Announcement bar is turned off. Turn it on to show broadcast ticker to students."}
+                    <h2 className="text-xl font-bold text-[#0A192F] mt-1 flex items-center gap-2">
+                      <Megaphone className="w-5 h-5 text-[#005A9C]" />
+                      <span>Student Passes &amp; Pricing Editor</span>
+                    </h2>
+                    <p className="text-xs text-[#475569] mt-0.5">
+                      Easily manage pass prices, discounts, and descriptions. Any change made here updates both the card display and the checkout price for students in real time.
                     </p>
                   </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("broadcast")}
-                    className="px-4 py-2 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] text-[#005A9C] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                  >
-                    <span>Configure Broadcast</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
 
-              {/* STUDENT DASHBOARD PROMO BANNERS QUICK SHORTCUT IN OVERVIEW */}
-              <div className="bg-white rounded-3xl border border-[#E7E4E7] p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-2xl bg-[#F6EFFD] text-[#9333EA] flex items-center justify-center shrink-0 border border-[#D8B4FE]">
-                    <Megaphone className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-[#221D1D]">Student Dashboard Codex Passes Banner</h3>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${promoBanners.enabled ? "bg-[#D1FAE5] text-[#065F46]" : "bg-[#FEE2E2] text-[#991B1B]"}`}>
-                        {promoBanners.enabled ? "Active on /student" : "Hidden"}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#77716E] mt-0.5">
-                      Card 1: <strong>{promoBanners.caCard.title} (₹{promoBanners.caCard.price})</strong> • Card 2: <strong>{promoBanners.comboCard.title} (₹{promoBanners.comboCard.price})</strong>
-                    </p>
-                  </div>
-                </div>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <a
+                      href="/student"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] text-[#005A9C] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                      title="Open live student dashboard in a new tab"
+                    >
+                      <span>View on /student</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
 
-                <button
-                  onClick={() => setActiveTab("promo_banners")}
-                  className="px-5 py-2.5 rounded-full bg-[#221D1D] hover:bg-[#383130] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-2 shrink-0 cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5 text-[#AED7E9]" />
-                  <span>Configure Codex Passes</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* TAB: CODEX PROMO BANNERS / PASSES EDITOR                                  */}
-          {/* ========================================================================= */}
-          {activeTab === "promo_banners" && (
-            <div className="space-y-6 animate-in fade-in">
-              {/* TOP HEADER & CONTROLS */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EFF6FF] text-[#005A9C] border border-[#BFDBFE]">
-                      Student Dashboard Passes
-                    </span>
-                    <span className="text-xs text-[#475569]">Live Synced with /student</span>
-                  </div>
-                  <h2 className="text-xl font-bold text-[#0A192F] mt-1 flex items-center gap-2">
-                    <Megaphone className="w-5 h-5 text-[#005A9C]" />
-                    <span>Student Passes &amp; Pricing Editor</span>
-                  </h2>
-                  <p className="text-xs text-[#475569] mt-0.5">
-                    Easily manage pass prices, discounts, and descriptions. Any change made here updates both the card display and the checkout price for students in real time.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <a
-                    href="/student"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] text-[#005A9C] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                    title="Open live student dashboard in a new tab"
-                  >
-                    <span>View on /student</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (confirm("Reset promo passes to default Law Kaksha settings?")) {
-                        setPromoBanners(DEFAULT_PROMO_BANNERS);
-                        showToast("Reset to default Law Kaksha passes.");
-                      }
-                    }}
-                    className="px-4 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#475569] hover:text-[#0A192F] text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                  >
-                    Reset Defaults
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSavePromoBanners}
-                    disabled={isSavingPromo}
-                    className="px-5 py-2 rounded-full bg-[#005A9C] hover:bg-[#004880] text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    {isSavingPromo ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Send className="w-3.5 h-3.5" />
-                    )}
-                    <span>{isSavingPromo ? "Saving Passes..." : "Save Passes Live"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* MASTER SECTION TOGGLE & SECTION TITLE */}
-              <div className="bg-white rounded-3xl border border-[#CBD5E1] p-5 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => setPromoBanners({ ...promoBanners, enabled: !promoBanners.enabled })}
-                      className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-                        promoBanners.enabled ? "bg-[#10B981] justify-end" : "bg-[#D1D5DB] justify-start"
-                      }`}
+                      onClick={() => {
+                        if (confirm("Reset promo passes to default Law Kaksha settings?")) {
+                          setPromoBanners(DEFAULT_PROMO_BANNERS);
+                          showToast("Reset to default Law Kaksha passes.");
+                        }
+                      }}
+                      className="px-4 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#475569] hover:text-[#0A192F] text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                     >
-                      <div className="bg-white w-4 h-4 rounded-full shadow-md" />
+                      Reset Defaults
                     </button>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-xs font-bold text-[#0A192F]">
-                          Show Passes Section on Student Dashboard
-                        </h4>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            promoBanners.enabled
+
+                    <button
+                      type="button"
+                      onClick={handleSavePromoBanners}
+                      disabled={isSavingPromo}
+                      className="px-5 py-2 rounded-full bg-[#005A9C] hover:bg-[#004880] text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      {isSavingPromo ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isSavingPromo ? "Saving Passes..." : "Save Passes Live"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* MASTER SECTION TOGGLE & SECTION TITLE */}
+                <div className="bg-white rounded-3xl border border-[#CBD5E1] p-5 shadow-xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setPromoBanners({ ...promoBanners, enabled: !promoBanners.enabled })}
+                        className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${promoBanners.enabled ? "bg-[#10B981] justify-end" : "bg-[#D1D5DB] justify-start"
+                          }`}
+                      >
+                        <div className="bg-white w-4 h-4 rounded-full shadow-md" />
+                      </button>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-xs font-bold text-[#0A192F]">
+                            Show Passes Section on Student Dashboard
+                          </h4>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${promoBanners.enabled
                               ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
                               : "bg-slate-100 text-slate-600 border border-slate-200"
-                          }`}
-                        >
-                          {promoBanners.enabled ? "● Currently Live on /student" : "○ Currently Hidden"}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[#475569]">
-                        When enabled, students will see their stream pass on the left and the all-access combo pass on the right.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <label className="text-xs font-bold text-[#0A192F] shrink-0">Section Heading:</label>
-                    <input
-                      type="text"
-                      value={promoBanners.sectionTitle}
-                      onChange={(e) => setPromoBanners({ ...promoBanners, sectionTitle: e.target.value })}
-                      placeholder="e.g. LAW KAKSHA CODEX PASSES"
-                      className="px-3 py-1.5 rounded-xl border border-[#CBD5E1] text-xs font-bold uppercase tracking-wider text-[#005A9C] bg-[#F8FAFC] focus:bg-white outline-none focus:border-[#005A9C] w-56 sm:w-64"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 3 VISUAL PASS CARDS (SIDE-BY-SIDE IN RESPONSIVE GRID) */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                {/* CARD 1: CA FOUNDATION PASS */}
-                {(() => {
-                  const card = promoBanners.caCard;
-                  const updateField = <K extends keyof PromoPassCard>(field: K, val: PromoPassCard[K]) => {
-                    const nextPrice = field === "price" ? (val as number) : card.price;
-                    const nextOrig = field === "originalPrice" ? (val as number) : card.originalPrice;
-                    const saveDiff = Math.max(0, nextOrig - nextPrice);
-                    setPromoBanners({
-                      ...promoBanners,
-                      caCard: {
-                        ...card,
-                        [field]: val,
-                        saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save ₹${saveDiff}` : card.saveText),
-                      },
-                    });
-                  };
-
-                  return (
-                    <div className="bg-white rounded-3xl border border-[#DBEAFE] shadow-xs p-5 flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
-                      <div className="space-y-4">
-                        {/* Header badge */}
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#005A9C] border border-[#BFDBFE]">
-                            📖 1. CA Foundation Pass
-                          </span>
-                          <span className="text-[10px] font-bold text-slate-500">
-                            Left Banner (CA)
-                          </span>
-                        </div>
-
-                        {/* Price Row: Big Bold Easy Inputs */}
-                        <div className="grid grid-cols-2 gap-3 bg-[#F8FAFC] p-3 rounded-2xl border border-slate-200">
-                          <div>
-                            <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">
-                              Selling Price (₹) *
-                            </label>
-                            <div className="relative">
-                              <span className="absolute left-2.5 top-2 text-xs font-black text-[#005A9C]">₹</span>
-                              <input
-                                type="number"
-                                value={card.price}
-                                onChange={(e) => updateField("price", parseInt(e.target.value) || 0)}
-                                className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-slate-300 text-sm font-black text-[#0A192F] bg-white outline-none focus:border-[#005A9C]"
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                              Original Cut Price (₹)
-                            </label>
-                            <div className="relative">
-                              <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">₹</span>
-                              <input
-                                type="number"
-                                value={card.originalPrice}
-                                onChange={(e) => updateField("originalPrice", parseInt(e.target.value) || 0)}
-                                className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-600 bg-white outline-none focus:border-[#005A9C]"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-slate-200/60">
-                            <span className="text-emerald-700 font-bold">
-                              ✓ {card.saveText || `Save ₹${Math.max(0, card.originalPrice - card.price)}`}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
-                              <input
-                                type="text"
-                                value={card.discountBadge}
-                                onChange={(e) => updateField("discountBadge", e.target.value)}
-                                className="px-2 py-0.5 rounded-lg border border-slate-300 text-[10px] font-black uppercase text-amber-700 bg-amber-50 outline-none w-20 text-center"
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Title & Subtitle */}
-                        <div className="space-y-2">
-                          <div>
-                            <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">Pass Title</label>
-                            <input
-                              type="text"
-                              value={card.title}
-                              onChange={(e) => updateField("title", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-[#0A192F] bg-slate-50 focus:bg-white outline-none focus:border-[#005A9C]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Subtitle / Highlight</label>
-                            <input
-                              type="text"
-                              value={card.subtitle}
-                              onChange={(e) => updateField("subtitle", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#005A9C]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Description</label>
-                            <textarea
-                              rows={2}
-                              value={card.description}
-                              onChange={(e) => updateField("description", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#005A9C]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Button Label</label>
-                            <input
-                              type="text"
-                              value={card.buttonText}
-                              onChange={(e) => updateField("buttonText", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#005A9C]"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Live Mini Preview */}
-                      <div className="pt-3 border-t border-slate-100">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                          Student View Preview:
-                        </span>
-                        <div className="rounded-2xl bg-gradient-to-r from-[#EFF6FF] via-[#DBEAFE] to-[#BFDBFE] p-3.5 border border-[#BFDBFE] text-[#0A192F] space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/80 text-[#005A9C]">
-                              {card.streamBadge || "Paper 2 • 7 Chapters"}
-                            </span>
-                            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
-                              {card.discountBadge}
-                            </span>
-                          </div>
-                          <p className="text-xs font-bold text-[#0A192F] truncate">{card.title}</p>
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-sm font-black text-[#005A9C]">₹{card.price}</span>
-                            <span className="text-[10px] line-through text-slate-500">₹{card.originalPrice}</span>
-                            <span className="text-[9px] font-bold text-emerald-700 bg-white/70 px-1.5 rounded">
-                              {card.saveText}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* CARD 2: CSEET PASS */}
-                {(() => {
-                  const card = promoBanners.csCard;
-                  const updateField = <K extends keyof PromoPassCard>(field: K, val: PromoPassCard[K]) => {
-                    const nextPrice = field === "price" ? (val as number) : card.price;
-                    const nextOrig = field === "originalPrice" ? (val as number) : card.originalPrice;
-                    const saveDiff = Math.max(0, nextOrig - nextPrice);
-                    setPromoBanners({
-                      ...promoBanners,
-                      csCard: {
-                        ...card,
-                        [field]: val,
-                        saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save ₹${saveDiff}` : card.saveText),
-                      },
-                    });
-                  };
-
-                  return (
-                    <div className="bg-white rounded-3xl border border-[#A7F3D0] shadow-xs p-5 flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
-                      <div className="space-y-4">
-                        {/* Header badge */}
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
-                            🎯 2. CSEET Pass
-                          </span>
-                          <span className="text-[10px] font-bold text-slate-500">
-                            Left Banner (CSEET)
-                          </span>
-                        </div>
-
-                        {/* Price Row: Big Bold Easy Inputs */}
-                        <div className="grid grid-cols-2 gap-3 bg-emerald-50/50 p-3 rounded-2xl border border-emerald-200">
-                          <div>
-                            <label className="text-[10px] font-bold text-emerald-950 uppercase block mb-1">
-                              Selling Price (₹) *
-                            </label>
-                            <div className="relative">
-                              <span className="absolute left-2.5 top-2 text-xs font-black text-emerald-800">₹</span>
-                              <input
-                                type="number"
-                                value={card.price}
-                                onChange={(e) => updateField("price", parseInt(e.target.value) || 0)}
-                                className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-emerald-300 text-sm font-black text-emerald-950 bg-white outline-none focus:border-emerald-600"
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                              Original Cut Price (₹)
-                            </label>
-                            <div className="relative">
-                              <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">₹</span>
-                              <input
-                                type="number"
-                                value={card.originalPrice}
-                                onChange={(e) => updateField("originalPrice", parseInt(e.target.value) || 0)}
-                                className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-emerald-300 text-sm font-bold text-slate-600 bg-white outline-none focus:border-emerald-600"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-emerald-200/60">
-                            <span className="text-emerald-800 font-bold">
-                              ✓ {card.saveText || `Save ₹${Math.max(0, card.originalPrice - card.price)}`}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
-                              <input
-                                type="text"
-                                value={card.discountBadge}
-                                onChange={(e) => updateField("discountBadge", e.target.value)}
-                                className="px-2 py-0.5 rounded-lg border border-slate-300 text-[10px] font-black uppercase text-amber-700 bg-amber-50 outline-none w-20 text-center"
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Title & Subtitle */}
-                        <div className="space-y-2">
-                          <div>
-                            <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">Pass Title</label>
-                            <input
-                              type="text"
-                              value={card.title}
-                              onChange={(e) => updateField("title", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-[#0A192F] bg-slate-50 focus:bg-white outline-none focus:border-emerald-600"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Subtitle / Highlight</label>
-                            <input
-                              type="text"
-                              value={card.subtitle}
-                              onChange={(e) => updateField("subtitle", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-emerald-600"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Description</label>
-                            <textarea
-                              rows={2}
-                              value={card.description}
-                              onChange={(e) => updateField("description", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-emerald-600"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Button Label</label>
-                            <input
-                              type="text"
-                              value={card.buttonText}
-                              onChange={(e) => updateField("buttonText", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-emerald-600"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Live Mini Preview */}
-                      <div className="pt-3 border-t border-slate-100">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                          Student View Preview:
-                        </span>
-                        <div className="rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-100 p-3.5 border border-emerald-200 text-emerald-950 space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/80 text-emerald-800">
-                              {card.streamBadge || "ICSI • 8 Exam Units"}
-                            </span>
-                            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
-                              {card.discountBadge}
-                            </span>
-                          </div>
-                          <p className="text-xs font-bold text-emerald-950 truncate">{card.title}</p>
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-sm font-black text-emerald-800">₹{card.price}</span>
-                            <span className="text-[10px] line-through text-slate-500">₹{card.originalPrice}</span>
-                            <span className="text-[9px] font-bold text-emerald-700 bg-white/70 px-1.5 rounded">
-                              {card.saveText}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* CARD 3: ALL-ACCESS DUAL COMBO PASS */}
-                {(() => {
-                  const card = promoBanners.comboCard;
-                  const updateField = <K extends keyof PromoPassCard>(field: K, val: PromoPassCard[K]) => {
-                    const nextPrice = field === "price" ? (val as number) : card.price;
-                    const nextOrig = field === "originalPrice" ? (val as number) : card.originalPrice;
-                    const saveDiff = Math.max(0, nextOrig - nextPrice);
-                    setPromoBanners({
-                      ...promoBanners,
-                      comboCard: {
-                        ...card,
-                        [field]: val,
-                        saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save ₹${saveDiff}` : card.saveText),
-                      },
-                    });
-                  };
-
-                  return (
-                    <div className="bg-white rounded-3xl border border-[#D8B4FE] shadow-xs p-5 flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
-                      <div className="space-y-4">
-                        {/* Header badge */}
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F6EFFD] text-[#7E22CE] border border-[#D8B4FE]">
-                            👑 3. All-Access Dual Pass
-                          </span>
-                          <span className="text-[10px] font-bold text-[#7E22CE]">
-                            Right Banner (All Students)
-                          </span>
-                        </div>
-
-                        {/* Price Row: Big Bold Easy Inputs */}
-                        <div className="grid grid-cols-2 gap-3 bg-[#FAF5FF] p-3 rounded-2xl border border-[#E9D5FF]">
-                          <div>
-                            <label className="text-[10px] font-bold text-[#581C87] uppercase block mb-1">
-                              Selling Price (₹) *
-                            </label>
-                            <div className="relative">
-                              <span className="absolute left-2.5 top-2 text-xs font-black text-[#7E22CE]">₹</span>
-                              <input
-                                type="number"
-                                value={card.price}
-                                onChange={(e) => updateField("price", parseInt(e.target.value) || 0)}
-                                className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-[#D8B4FE] text-sm font-black text-[#581C87] bg-white outline-none focus:border-[#7E22CE]"
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                              Original Cut Price (₹)
-                            </label>
-                            <div className="relative">
-                              <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">₹</span>
-                              <input
-                                type="number"
-                                value={card.originalPrice}
-                                onChange={(e) => updateField("originalPrice", parseInt(e.target.value) || 0)}
-                                className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-[#D8B4FE] text-sm font-bold text-slate-600 bg-white outline-none focus:border-[#7E22CE]"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-[#E9D5FF]">
-                            <span className="text-[#7E22CE] font-bold">
-                              ✓ {card.saveText || `Save ₹${Math.max(0, card.originalPrice - card.price)}`}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
-                              <input
-                                type="text"
-                                value={card.discountBadge}
-                                onChange={(e) => updateField("discountBadge", e.target.value)}
-                                className="px-2 py-0.5 rounded-lg border border-slate-300 text-[10px] font-black uppercase text-amber-700 bg-amber-50 outline-none w-20 text-center"
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Title & Subtitle */}
-                        <div className="space-y-2">
-                          <div>
-                            <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">Pass Title</label>
-                            <input
-                              type="text"
-                              value={card.title}
-                              onChange={(e) => updateField("title", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-[#0A192F] bg-slate-50 focus:bg-white outline-none focus:border-[#7E22CE]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Subtitle / Highlight</label>
-                            <input
-                              type="text"
-                              value={card.subtitle}
-                              onChange={(e) => updateField("subtitle", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#7E22CE]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Description</label>
-                            <textarea
-                              rows={2}
-                              value={card.description}
-                              onChange={(e) => updateField("description", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#7E22CE]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Button Label</label>
-                            <input
-                              type="text"
-                              value={card.buttonText}
-                              onChange={(e) => updateField("buttonText", e.target.value)}
-                              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#7E22CE]"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Live Mini Preview */}
-                      <div className="pt-3 border-t border-slate-100">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                          Student View Preview:
-                        </span>
-                        <div className="rounded-2xl bg-gradient-to-br from-[#3B0764] via-[#581C87] to-[#7E22CE] p-3.5 border border-[#9333EA]/40 text-white space-y-1.5 shadow-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/20 text-[#FDE68A]">
-                              {card.streamBadge || "Best Value • All-Access"}
-                            </span>
-                            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
-                              {card.discountBadge}
-                            </span>
-                          </div>
-                          <p className="text-xs font-bold text-white truncate">{card.title}</p>
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-sm font-black text-amber-300">₹{card.price}</span>
-                            <span className="text-[10px] line-through text-white/60">₹{card.originalPrice}</span>
-                            <span className="text-[9px] font-bold text-amber-300 bg-white/15 px-1.5 rounded">
-                              {card.saveText}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {/* BOTTOM SAVE & DIRECT REDIRECT BAR */}
-              <div className="bg-white rounded-3xl border border-[#CBD5E1] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-[#475569]">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    When you click <strong>Save Passes Live</strong>, pricing is synced immediately to MongoDB Atlas and the live student portal.
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <a
-                    href="/student"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] text-[#005A9C] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <span>Open /student</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={handleSavePromoBanners}
-                    disabled={isSavingPromo}
-                    className="px-6 py-2.5 rounded-full bg-[#005A9C] hover:bg-[#004880] text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    {isSavingPromo ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Send className="w-3.5 h-3.5" />
-                    )}
-                    <span>{isSavingPromo ? "Saving Passes..." : "Save Passes Live"}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: SUBSCRIPTIONS */}
-          {activeTab === "subscriptions" && (
-            <div className="space-y-6">
-              {/* HEADER */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-bold text-[#0A192F]">Subscriptions &amp; Student Passes</h2>
-                  <p className="text-xs text-[#475569] font-medium mt-0.5">Manage 30-day monthly passes, renewals, and WhatsApp reminder triggers.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleExportSubscriptions}
-                    className="px-4 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                    title="Export all subscriptions as CSV file"
-                  >
-                    <Download className="w-3.5 h-3.5 text-[#005A9C]" />
-                    <span>Export CSV</span>
-                  </button>
-                  <button
-                    onClick={() => setSubModal({
-                      open: true,
-                      mode: "add",
-                      data: {
-                        accessStatus: "Active",
-                        paymentMode: "UPI / Razorpay",
-                        targetExam: "CA Foundation Paper 2",
-                        amount: "₹99",
-                        item: "CA Foundation Business Laws (Monthly Access)",
-                      }
-                    })}
-                    className="px-4 py-2 rounded-full bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
-                  >
-                    <Plus className="w-4 h-4 text-white" />
-                    <span>Add Subscription</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* EXPIRING SOON ALERT BANNER */}
-              {expiringSoonCount > 0 && (
-                <div className="p-4 rounded-3xl bg-amber-50 border border-amber-300 text-[#0A192F] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in shadow-xs">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-800 shrink-0 border border-amber-200">
-                      <AlertTriangle className="w-4 h-4 text-amber-700" />
-                    </div>
-                    <div>
-                      <p className="font-bold text-[#0A192F]">
-                        {expiringSoonCount} Student Pass{expiringSoonCount > 1 ? "es" : ""} Expiring Soon (≤ 5 Days)
-                      </p>
-                      <p className="text-[#475569] text-[11px] font-medium mt-0.5">
-                        Click the green WhatsApp button next to any student to send an instant pre-formatted renewal link.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setSubFilterTab("expiring_soon")}
-                    className="px-3.5 py-1.5 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-xs shrink-0 transition-colors cursor-pointer"
-                  >
-                    View {expiringSoonCount} Expiring
-                  </button>
-                </div>
-              )}
-
-              {/* SEARCH & SUB-FILTERS */}
-              <div className="bg-white rounded-2xl p-3.5 border border-[#CBD5E1] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] rounded-xl overflow-x-auto border border-[#CBD5E1]">
-                  <button
-                    onClick={() => setSubFilterTab("all")}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                      subFilterTab === "all" ? "bg-white text-[#0A192F] font-bold shadow-xs border border-[#CBD5E1]" : "text-[#475569] hover:text-[#0A192F]"
-                    }`}
-                  >
-                    All Passes ({subscriptions.length})
-                  </button>
-                  <button
-                    onClick={() => setSubFilterTab("active")}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                      subFilterTab === "active" ? "bg-emerald-100 text-emerald-900 font-bold shadow-xs border border-emerald-300" : "text-[#475569] hover:text-[#0A192F]"
-                    }`}
-                  >
-                    Active ({activeSubsCount})
-                  </button>
-                  <button
-                    onClick={() => setSubFilterTab("expiring_soon")}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                      subFilterTab === "expiring_soon" ? "bg-amber-100 text-amber-900 font-bold shadow-xs border border-amber-300" : "text-[#475569] hover:text-[#0A192F]"
-                    }`}
-                  >
-                    Expiring Soon ({expiringSoonCount})
-                  </button>
-                  <button
-                    onClick={() => setSubFilterTab("revoked")}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                      subFilterTab === "revoked" ? "bg-rose-100 text-rose-900 font-bold shadow-xs border border-rose-300" : "text-[#475569] hover:text-[#0A192F]"
-                    }`}
-                  >
-                    Revoked ({subscriptions.filter((s) => s.accessStatus === "Revoked").length})
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-[#CBD5E1] w-full sm:w-64 shadow-2xs">
-                  <Search className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                  <input
-                    type="text"
-                    placeholder="Search student, roll, email..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full text-xs text-[#0A192F] bg-transparent outline-none placeholder:text-[#64748B] font-medium"
-                  />
-                </div>
-              </div>
-
-              {/* SUBSCRIPTIONS LIST */}
-              <div className="bg-white rounded-3xl border border-[#CBD5E1] shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs min-w-[720px]">
-                    <thead className="bg-[#F8FAFC] border-b border-[#CBD5E1] text-[#1E293B] font-bold text-[11px] uppercase tracking-wider">
-                      <tr>
-                        <th className="py-3 px-4">ID &amp; Date</th>
-                        <th className="py-3 px-4">Student</th>
-                        <th className="py-3 px-4">Course</th>
-                        <th className="py-3 px-4">Fee</th>
-                        <th className="py-3 px-4">Validity</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
-                      {subscriptions
-                        .filter((s) => {
-                          if (subFilterTab === "active") return s.accessStatus === "Active";
-                          if (subFilterTab === "expiring_soon") return s.accessStatus === "Active" && s.daysRemaining !== undefined && s.daysRemaining <= 5;
-                          if (subFilterTab === "revoked") return s.accessStatus === "Revoked";
-                          return true;
-                        })
-                        .filter((s) =>
-                          s.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          s.studentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          s.studentRoll.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          s.email.toLowerCase().includes(searchQuery.toLowerCase())
-                        )
-                        .sort((a, b) => {
-                          // Prioritize student subscriptions over plan blueprints
-                          const isStudentA = Boolean(a.studentName || a.email);
-                          const isStudentB = Boolean(b.studentName || b.email);
-                          if (isStudentA && !isStudentB) return -1;
-                          if (!isStudentA && isStudentB) return 1;
-
-                          const timeA = new Date((a as any).createdAt || (a as any).updatedAt || a.date || 0).getTime();
-                          const timeB = new Date((b as any).createdAt || (b as any).updatedAt || b.date || 0).getTime();
-                          return timeB - timeA;
-                        })
-                        .map((sub) => {
-                          const isExpiring = sub.accessStatus === "Active" && sub.daysRemaining !== undefined && sub.daysRemaining <= 5;
-                          return (
-                            <tr key={sub.id} className="hover:bg-[#F8FAFC] transition-colors">
-                              <td className="py-3.5 px-4">
-                                <p className="font-mono font-bold text-[#0A192F]">{sub.id}</p>
-                                <p className="text-[11px] text-[#475569] font-medium">{sub.date}</p>
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <p className="font-bold text-[#0A192F]">{sub.studentName}</p>
-                                <p className="text-[11px] text-[#005A9C] font-mono bg-[#EFF6FF] px-2 py-0.5 rounded-md inline-block mt-0.5 border border-[#BFDBFE] font-bold">{sub.studentRoll}</p>
-                                <p className="text-[11px] text-[#475569] font-medium">{sub.email}</p>
-                                {sub.phone && <p className="text-[11px] text-[#475569] font-mono font-medium">{sub.phone}</p>}
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <p className="text-[#0A192F] font-bold">{sub.item}</p>
-                                <p className="text-[11px] text-[#475569] font-medium">{sub.targetExam}</p>
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <p className="text-xs font-bold font-serif text-[#0A192F]">{sub.amount}</p>
-                                <p className="text-[11px] text-[#475569] font-medium">{sub.paymentMode}</p>
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                                  isExpiring
-                                    ? "bg-amber-100 text-amber-900 border-amber-300 animate-pulse"
-                                    : "bg-[#EFF6FF] text-[#005A9C] border-[#BFDBFE]"
-                                }`}>
-                                  {sub.daysRemaining !== undefined ? `${sub.daysRemaining} days left` : "30 days"}
-                                </span>
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <button
-                                  onClick={async () => {
-                                    const nextStatus: SubscriptionRecord["accessStatus"] = sub.accessStatus === "Active" ? "Revoked" : "Active";
-                                    const updated = subscriptions.map((item) => (item.id === sub.id ? { ...item, accessStatus: nextStatus } : item));
-                                    setSubscriptions(updated);
-                                    localStorage.setItem("lawkaksha_admin_subs", JSON.stringify(updated));
-                                    showToast(`Access ${nextStatus} for ${sub.studentName}`);
-                                    try {
-                                      await adminFetch(`/api/admin/subscriptions/${sub.id}`, {
-                                        method: "PUT",
-                                        headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({ accessStatus: nextStatus }),
-                                      });
-                                    } catch {}
-                                  }}
-                                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all ${
-                                    sub.accessStatus === "Active"
-                                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                      : "bg-rose-50 text-rose-700 border border-rose-200"
-                                  }`}
-                                >
-                                  {sub.accessStatus === "Active" ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                                  <span>{sub.accessStatus === "Active" ? "Active" : "Revoked"}</span>
-                                </button>
-                              </td>
-                              <td className="py-3.5 px-4 text-right">
-                                <div className="flex items-center justify-end gap-1.5">
-                                  {/* WHATSAPP 1-CLICK RENEWAL TRIGGER */}
-                                  <a
-                                    href={getWhatsAppReminderUrl(sub)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    title="Send WhatsApp Renewal Reminder"
-                                    className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors flex items-center justify-center cursor-pointer"
-                                  >
-                                    <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                                  </a>
-
-                                  {/* RENEW 30 DAYS */}
-                                  <button
-                                    onClick={async () => {
-                                      const renewed = subscriptions.map((item) =>
-                                        item.id === sub.id ? { ...item, daysRemaining: 30, accessStatus: "Active" as const } : item
-                                      );
-                                      setSubscriptions(renewed);
-                                      localStorage.setItem("lawkaksha_admin_subs", JSON.stringify(renewed));
-                                      showToast(`Renewed 30 days for ${sub.studentName}`);
-                                      try {
-                                        await adminFetch(`/api/admin/subscriptions/${sub.id}`, {
-                                          method: "PUT",
-                                          headers: { "Content-Type": "application/json" },
-                                          body: JSON.stringify({ daysRemaining: 30, accessStatus: "Active" }),
-                                        });
-                                      } catch {}
-                                    }}
-                                    title="Renew 30 Days"
-                                    className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 transition-colors cursor-pointer"
-                                  >
-                                    <RefreshCw className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={() => setSubModal({ open: true, mode: "edit", data: sub })}
-                                    title="Edit Subscription"
-                                    className="p-1.5 rounded-lg bg-[#F7F7F5] hover:bg-[#E7E4E7] text-[#221D1D] transition-colors cursor-pointer border border-[#E7E4E7]"
-                                  >
-                                    <Edit3 className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={async () => {
-                                      if (confirm(`Delete subscription record for ${sub.studentName}?`)) {
-                                        const filtered = subscriptions.filter((s) => s.id !== sub.id);
-                                        setSubscriptions(filtered);
-                                        localStorage.setItem("lawkaksha_admin_subs", JSON.stringify(filtered));
-                                        showToast(`Subscription ${sub.id} deleted.`);
-                                        try {
-                                          await adminFetch(`/api/admin/subscriptions/${sub.id}`, { method: "DELETE" });
-                                        } catch {}
-                                      }
-                                    }}
-                                    title="Delete Subscription"
-                                    className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: COURSES & CONTENT (STRUCTURED HIERARCHY - P5) */}
-          {activeTab === "books_and_notes" && (
-            <AdminCoursesContentTab
-              adminFetch={adminFetch}
-              showToast={showToast}
-              autoOpenUploadSignal={quickUploadTrigger}
-              onPreviewPdf={(item) =>
-                setPreviewPdfModal({
-                  open: true,
-                  title: item.title,
-                  pdfUrl: item.pdfUrl,
-                  isSample: item.isSample,
-                })
-              }
-            />
-          )}
-
-          {/* TAB 4: STUDENTS */}
-          {activeTab === "students" && (() => {
-            const activeCount = students.filter((s) => s.drm_access).length;
-            const blockedCount = students.filter((s) => !s.drm_access).length;
-            const query = studentSearchQuery.trim().toLowerCase();
-
-            const filteredStudents = students
-              .filter((std) => {
-                const matchesSearch =
-                  !query ||
-                  std.name?.toLowerCase().includes(query) ||
-                  std.student_id?.toLowerCase().includes(query) ||
-                  std.email?.toLowerCase().includes(query) ||
-                  std.phone?.toLowerCase().includes(query) ||
-                  std.target_exam?.toLowerCase().includes(query);
-
-                const matchesStatus =
-                  studentStatusFilter === "all" ||
-                  (studentStatusFilter === "active" && std.drm_access) ||
-                  (studentStatusFilter === "blocked" && !std.drm_access);
-
-                return matchesSearch && matchesStatus;
-              })
-              .sort((a, b) => {
-                const subA = subscriptions.find((s) => s.email?.toLowerCase() === a.email?.toLowerCase());
-                const subB = subscriptions.find((s) => s.email?.toLowerCase() === b.email?.toLowerCase());
-
-                const hasCourseA = Boolean(
-                  (a.enrolled_books && a.enrolled_books.length > 0) ||
-                  subA ||
-                  ((a as any).unlockedItemIds && (a as any).unlockedItemIds.length > 0) ||
-                  a.has_active_purchase
-                );
-                const hasCourseB = Boolean(
-                  (b.enrolled_books && b.enrolled_books.length > 0) ||
-                  subB ||
-                  ((b as any).unlockedItemIds && (b as any).unlockedItemIds.length > 0) ||
-                  b.has_active_purchase
-                );
-
-                // Priority 1: Course buyers on top
-                if (hasCourseA && !hasCourseB) return -1;
-                if (!hasCourseA && hasCourseB) return 1;
-
-                // Priority 2: Latest purchase date / update timestamp descending
-                const getTime = (std: StudentRecord, sub?: SubscriptionRecord) => {
-                  let t = 0;
-                  const anyStd = std as any;
-                  if (anyStd.updatedAt) t = Math.max(t, new Date(anyStd.updatedAt).getTime());
-                  if (anyStd.createdAt) t = Math.max(t, new Date(anyStd.createdAt).getTime());
-                  if (anyStd.lastActiveAt) t = Math.max(t, new Date(anyStd.lastActiveAt).getTime());
-                  if (sub) {
-                    const anySub = sub as any;
-                    if (anySub.createdAt) t = Math.max(t, new Date(anySub.createdAt).getTime());
-                    if (anySub.updatedAt) t = Math.max(t, new Date(anySub.updatedAt).getTime());
-                    if (sub.date) {
-                      const p = Date.parse(sub.date);
-                      if (!isNaN(p)) t = Math.max(t, p);
-                    }
-                  }
-                  return t;
-                };
-
-                const timeA = getTime(a, subA);
-                const timeB = getTime(b, subB);
-                return timeB - timeA;
-              });
-
-            return (
-              <div className="space-y-5">
-                {/* DIRECTORY HEADER & PRIMARY ACTIONS */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h2 className="text-xl font-bold text-[#0A192F]">Students Directory</h2>
-                    <p className="text-xs text-[#334155] font-medium mt-0.5">
-                      Effortlessly search students, toggle DRM permissions in 1-click, and manage registrations.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={handleExportStudents}
-                      className="px-3.5 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                      title="Export all students as CSV file"
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#005A9C]" />
-                      <span>Export CSV</span>
-                    </button>
-                    <button
-                      onClick={() => setStudentModal({ open: true, mode: "add", data: { is_active: true, drm_access: true, target_exam: "CA Foundation Paper 2" } })}
-                      className="px-4 py-2 rounded-full bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
-                    >
-                      <Plus className="w-4 h-4 text-white" />
-                      <span>Add Student</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* SEARCH & FILTER CONTROLS */}
-                <div className="bg-white rounded-2xl border border-[#CBD5E1] p-3.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  {/* SEARCH BAR */}
-                  <div className="relative flex-1 max-w-md">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
-                    <input
-                      type="text"
-                      value={studentSearchQuery}
-                      onChange={(e) => setStudentSearchQuery(e.target.value)}
-                      placeholder="Search by name, roll no, email, or mobile..."
-                      className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-white border border-[#CBD5E1] focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 text-[#0A192F] placeholder-[#64748B] font-medium outline-none transition-all shadow-2xs"
-                    />
-                    {studentSearchQuery && (
-                      <button
-                        onClick={() => setStudentSearchQuery("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
-                        title="Clear search"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* STATUS FILTER PILLS & COUNT */}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] rounded-xl border border-[#CBD5E1]">
-                      <button
-                        type="button"
-                        onClick={() => setStudentStatusFilter("all")}
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          studentStatusFilter === "all"
-                            ? "bg-white text-[#0A192F] shadow-xs font-bold border border-[#CBD5E1]"
-                            : "text-[#475569] hover:text-[#0A192F]"
-                        }`}
-                      >
-                        All ({students.length})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setStudentStatusFilter("active")}
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          studentStatusFilter === "active"
-                            ? "bg-emerald-100 text-emerald-900 shadow-xs font-bold border border-emerald-300"
-                            : "text-[#475569] hover:text-[#0A192F]"
-                        }`}
-                      >
-                        Active ({activeCount})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setStudentStatusFilter("blocked")}
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          studentStatusFilter === "blocked"
-                            ? "bg-rose-100 text-rose-900 shadow-xs font-bold border border-rose-300"
-                            : "text-[#475569] hover:text-[#0A192F]"
-                        }`}
-                      >
-                        Blocked ({blockedCount})
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs text-[#334155] px-1 font-semibold">
-                        Showing {filteredStudents.length} of {students.length}
-                      </span>
-                      <span className="text-[11px] text-[#005A9C] bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 shadow-2xs">
-                        <Sparkles className="w-3 h-3 text-[#005A9C]" />
-                        <span>Latest Course Purchases on Top</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* STUDENTS TABLE */}
-                <div className="bg-white rounded-3xl border border-[#CBD5E1] shadow-sm overflow-hidden">
-                  {filteredStudents.length === 0 ? (
-                    <div className="py-12 px-4 text-center">
-                      <div className="w-12 h-12 rounded-full bg-[#F8FAFC] border border-[#CBD5E1] mx-auto flex items-center justify-center text-[#64748B] mb-3">
-                        <Users className="w-5 h-5 text-[#005A9C]" />
-                      </div>
-                      <h3 className="text-sm font-bold text-[#0A192F]">No students found</h3>
-                      <p className="text-xs text-[#475569] font-medium mt-1 max-w-sm mx-auto">
-                        {studentSearchQuery
-                          ? `No student matching "${studentSearchQuery}" in ${studentStatusFilter} status.`
-                          : "No students registered under the selected status filter."}
-                      </p>
-                      {(studentSearchQuery || studentStatusFilter !== "all") && (
-                        <button
-                          onClick={() => {
-                            setStudentSearchQuery("");
-                            setStudentStatusFilter("all");
-                          }}
-                          className="mt-3.5 px-4 py-1.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-bold text-[#005A9C] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
-                        >
-                          Clear Filters
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs min-w-[720px]">
-                        <thead className="bg-[#F8FAFC] border-b border-[#CBD5E1] text-[#1E293B] font-bold text-[11px] uppercase tracking-wider">
-                          <tr>
-                            <th className="py-3 px-4">Student &amp; Roll No.</th>
-                            <th className="py-3 px-4">Contact Info</th>
-                            <th className="py-3 px-4">Target Exam</th>
-                            <th className="py-3 px-4">Enrolled Courses</th>
-                            <th className="py-3 px-4">DRM Access (1-Click Toggle)</th>
-                            <th className="py-3 px-4 text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#E2E8F0]">
-                          {filteredStudents.map((std) => (
-                            <tr key={std.id} className="hover:bg-[#F8FAFC] transition-colors">
-                              <td className="py-3.5 px-4">
-                                <p className="font-bold text-[#0A192F] text-sm">{std.name}</p>
-                                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-md bg-[#EFF6FF] text-[#005A9C] text-[11px] font-mono font-bold border border-[#BFDBFE]">
-                                  {std.student_id}
-                                </span>
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <p className="text-[#0A192F] font-semibold text-xs">{std.email}</p>
-                                <p className="text-[11px] text-[#475569] font-medium mt-0.5">{std.phone}</p>
-                                {(std as any).activeDeviceName ? (
-                                  <span
-                                    className="inline-flex items-center gap-1 mt-1 text-[10px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium"
-                                    title={`Locked to: ${(std as any).activeDeviceName}`}
-                                  >
-                                    <Smartphone className="w-2.5 h-2.5 text-amber-600 shrink-0" />
-                                    <span className="truncate max-w-[130px]">{(std as any).activeDeviceName}</span>
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 mt-1 text-[10px] text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-                                    <span>Unlocked</span>
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-3.5 px-4 font-semibold text-[#0A192F] text-xs">
-                                {std.target_exam}
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  {(() => {
-                                    const matchingSub = subscriptions.find(
-                                      (s) => s.email?.toLowerCase() === std.email?.toLowerCase()
-                                    );
-                                    const courses =
-                                      std.enrolled_books && std.enrolled_books.length > 0
-                                        ? std.enrolled_books
-                                        : matchingSub && matchingSub.item
-                                        ? [matchingSub.item]
-                                        : (std as any).unlockedItemIds && (std as any).unlockedItemIds.length > 0
-                                        ? ["CA Foundation Paper 2: Business Laws"]
-                                        : [];
-
-                                    if (courses.length > 0) {
-                                      return (
-                                        <>
-                                          {courses.map((b, i) => (
-                                            <span
-                                              key={i}
-                                              className="text-[11px] bg-[#EFF6FF] text-[#005A9C] font-semibold px-2.5 py-0.5 rounded-md border border-[#BFDBFE] flex items-center gap-1 shadow-2xs"
-                                            >
-                                              <BookOpen className="w-3 h-3 text-[#005A9C]" />
-                                              <span>{b}</span>
-                                            </span>
-                                          ))}
-                                          {matchingSub && (
-                                            <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                              <span>Latest Buyer</span>
-                                            </span>
-                                          )}
-                                        </>
-                                      );
-                                    }
-
-                                    return (
-                                      <span className="text-[11px] text-[#475569] font-medium bg-[#F8FAFC] px-2.5 py-0.5 rounded border border-[#E2E8F0]">
-                                        Standard Pass
-                                      </span>
-                                    );
-                                  })()}
-                                </div>
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleStudentDrm(std)}
-                                  className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
-                                    std.drm_access
-                                      ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                      : "bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300"
-                                  }`}
-                                  title={`Click to ${std.drm_access ? "revoke/block" : "grant"} DRM access`}
-                                >
-                                  {std.drm_access ? (
-                                    <>
-                                      <Unlock className="w-3.5 h-3.5 text-emerald-600" />
-                                      <span>Active</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Lock className="w-3.5 h-3.5 text-rose-600" />
-                                      <span>Blocked</span>
-                                    </>
-                                  )}
-                                </button>
-                              </td>
-                              <td className="py-3.5 px-4 text-right">
-                                <div className="flex items-center justify-end gap-1.5">
-                                  <button
-                                    onClick={async () => {
-                                      if (
-                                        confirm(
-                                          `Reset device session for "${std.name}" (${std.email})?\n\nThis will instantly clear their active device lock without deleting their account or purchased courses, allowing them to sign in on their PC, mobile, or any other device.`
-                                        )
-                                      ) {
-                                        try {
-                                          const res = await adminFetch(`/api/admin/students/${std.id}/reset-device`, {
-                                            method: "POST",
-                                          });
-                                          const data = await res.json();
-                                          if (data.success) {
-                                            showToast(`Device session reset for ${std.name}! They can now log in freely.`);
-                                            // Update local state to reflect unlocked status
-                                            setStudents((prev) =>
-                                              prev.map((s) =>
-                                                s.id === std.id
-                                                  ? { ...s, activeDeviceId: "", activeDeviceName: "" }
-                                                  : s
-                                              )
-                                            );
-                                          } else {
-                                            showToast(data.message || "Failed to reset device session.");
-                                          }
-                                        } catch {
-                                          showToast("Network error resetting device session.");
-                                        }
-                                      }
-                                    }}
-                                    className="p-1.5 rounded-xl bg-white border border-amber-200 hover:bg-amber-50 text-amber-700 hover:border-amber-300 transition-colors cursor-pointer"
-                                    title="Reset Device Session (Unlock for New Device/PC)"
-                                  >
-                                    <RotateCcw className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={() => setStudentModal({ open: true, mode: "edit", data: std })}
-                                    className="p-1.5 rounded-xl bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] text-[#0A192F] transition-colors cursor-pointer"
-                                    title="Edit Student Details"
-                                  >
-                                    <Edit3 className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={async () => {
-                                      if (confirm(`Delete student ${std.name}?`)) {
-                                        const next = students.filter((s) => s.id !== std.id);
-                                        setStudents(next);
-                                        localStorage.setItem("lawkaksha_admin_students", JSON.stringify(next));
-                                        try {
-                                          await adminFetch(`/api/admin/students/${std.id}`, { method: "DELETE" });
-                                        } catch {}
-                                        showToast("Student deleted.");
-                                      }
-                                    }}
-                                    className="p-1.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 hover:border-rose-300 transition-colors cursor-pointer"
-                                    title="Delete Student"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* TAB 5: WEEKLY CASES (STUDENT DASHBOARD HUB) */}
-          {(activeTab === "cases" || activeTab === "student_cases") && (
-            <div className="space-y-6">
-              {/* HEADER BANNER WITH STUDENT DASHBOARD SYNC INFO */}
-              <div className="bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-white p-5 rounded-3xl border border-[#BFDBFE] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#005A9C] text-white">
-                      STUDENT DASHBOARD LIVE
-                    </span>
-                    <span className="text-xs text-[#005A9C] font-bold">
-                      Top 3 Cases Showcased On Student Dashboard Home
-                    </span>
-                  </div>
-                  <h2 className="text-lg font-bold text-[#0A192F] mt-1">
-                    Student Dashboard Case Studies Manager
-                  </h2>
-                  <p className="text-xs text-[#475569] mt-0.5 max-w-2xl">
-                    The first 3 case studies below are actively showcased with full scenarios and model answers on every student&apos;s main dashboard page. Add, edit, delete, or use Move Up/Down to update which 3 cases are featured each week.
-                  </p>
-                </div>
-                <button
-                  onClick={() =>
-                    setCaseModal({
-                      open: true,
-                      mode: "add",
-                      data: {
-                        day: "Monster Monday",
-                        badge: "ICAI FAVORITE",
-                        subject: "The Indian Contract Act, 1872",
-                        marks: "6/6 Marks",
-                        scenario: "",
-                        modelAnswer: "",
-                        precedent: "",
-                      },
-                    })
-                  }
-                  className="px-4 py-2.5 rounded-xl bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer shrink-0 transition-all active:scale-95"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add New Case Study</span>
-                </button>
-              </div>
-
-              {/* SEGREGATION DISTINCTION BANNER */}
-              <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-3 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-amber-900 shrink-0">Note:</span>
-                  <span className="text-amber-800">
-                    <strong>100% Isolated (Student Dashboard Only):</strong> These are the <strong>Student Dashboard Weekly Cases</strong> shown at <code>/student</code>. Changes here never affect the public website <code>/case-studies</code>.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("website_case_studies")}
-                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 font-bold border border-amber-300 transition-all text-[11px] flex items-center gap-1.5 shrink-0 shadow-2xs cursor-pointer"
-                >
-                  <Scale className="w-3.5 h-3.5 text-amber-800" />
-                  <span>Manage Main Website Cases ↗</span>
-                </button>
-              </div>
-
-              {cases.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-[#CBD5E1] p-12 text-center max-w-md mx-auto space-y-3">
-                  <Flame className="w-10 h-10 text-amber-500 mx-auto" />
-                  <h3 className="text-sm font-bold text-[#0A192F]">No Case Studies in Database</h3>
-                  <p className="text-xs text-[#64748B]">Click &ldquo;Add New Case Study&rdquo; to create weekly cases for students.</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  {cases.map((cs, idx) => {
-                    const isTopThree = idx < 3;
-                    return (
-                      <div
-                        key={cs.id || idx}
-                        className={`bg-white rounded-3xl border shadow-sm p-5 flex flex-col justify-between transition-all relative ${
-                          isTopThree ? "border-[#93C5FD] ring-2 ring-[#005A9C]/10" : "border-[#E2E8F0] hover:border-[#CBD5E1]"
-                        }`}
-                      >
-                        <div className="space-y-3">
-                          {/* Live Showcase Indicator Badge */}
-                          <div className="flex items-center justify-between gap-1">
-                            <span
-                              className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                                isTopThree
-                                  ? "bg-emerald-50 text-emerald-800 border border-emerald-300 font-extrabold"
-                                  : "bg-[#F1F5F9] text-[#64748B] border border-[#CBD5E1]"
                               }`}
-                            >
-                              {isTopThree ? `⭐️ Case #${idx + 1} of the Week` : `📋 Reserve #${idx + 1}`}
+                          >
+                            {promoBanners.enabled ? "â— Currently Live on /student" : "â—‹ Currently Hidden"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#475569]">
+                          When enabled, students will see their stream pass on the left and the all-access combo pass on the right.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs font-bold text-[#0A192F] shrink-0">Section Heading:</label>
+                      <input
+                        type="text"
+                        value={promoBanners.sectionTitle}
+                        onChange={(e) => setPromoBanners({ ...promoBanners, sectionTitle: e.target.value })}
+                        placeholder="e.g. LAW KAKSHA CODEX PASSES"
+                        className="px-3 py-1.5 rounded-xl border border-[#CBD5E1] text-xs font-bold uppercase tracking-wider text-[#005A9C] bg-[#F8FAFC] focus:bg-white outline-none focus:border-[#005A9C] w-56 sm:w-64"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3 VISUAL PASS CARDS (SIDE-BY-SIDE IN RESPONSIVE GRID) */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                  {/* CARD 1: CA FOUNDATION PASS */}
+                  {(() => {
+                    const card = promoBanners.caCard;
+                    const updateField = <K extends keyof PromoPassCard>(field: K, val: PromoPassCard[K]) => {
+                      const nextPrice = field === "price" ? (val as number) : card.price;
+                      const nextOrig = field === "originalPrice" ? (val as number) : card.originalPrice;
+                      const saveDiff = Math.max(0, nextOrig - nextPrice);
+                      setPromoBanners({
+                        ...promoBanners,
+                        caCard: {
+                          ...card,
+                          [field]: val,
+                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save â‚¹${saveDiff}` : card.saveText),
+                        },
+                      });
+                    };
+
+                    return (
+                      <div className="bg-white rounded-3xl border border-[#DBEAFE] shadow-xs p-5 flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
+                        <div className="space-y-4">
+                          {/* Header badge */}
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#005A9C] border border-[#BFDBFE]">
+                              ðŸ“– 1. CA Foundation Pass
                             </span>
-                            <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#B45309] px-2 py-0.5 rounded-full border border-[#FDE68A]">
-                              {cs.badge || cs.marks || "6 Marks"}
+                            <span className="text-[10px] font-bold text-slate-500">
+                              Left Banner (CA)
                             </span>
                           </div>
 
-                          <div className="flex items-center justify-between gap-1 pt-1">
-                            <span className="text-xs font-bold text-[#005A9C] uppercase tracking-wide">{cs.day}</span>
-                            <span className="text-[10px] text-[#64748B] font-mono">{cs.marks || "6/6 Marks"}</span>
+                          {/* Price Row: Big Bold Easy Inputs */}
+                          <div className="grid grid-cols-2 gap-3 bg-[#F8FAFC] p-3 rounded-2xl border border-slate-200">
+                            <div>
+                              <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">
+                                Selling Price (â‚¹) *
+                              </label>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-2 text-xs font-black text-[#005A9C]">â‚¹</span>
+                                <input
+                                  type="number"
+                                  value={card.price}
+                                  onChange={(e) => updateField("price", parseInt(e.target.value) || 0)}
+                                  className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-slate-300 text-sm font-black text-[#0A192F] bg-white outline-none focus:border-[#005A9C]"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                                Original Cut Price (â‚¹)
+                              </label>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">â‚¹</span>
+                                <input
+                                  type="number"
+                                  value={card.originalPrice}
+                                  onChange={(e) => updateField("originalPrice", parseInt(e.target.value) || 0)}
+                                  className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-600 bg-white outline-none focus:border-[#005A9C]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-slate-200/60">
+                              <span className="text-emerald-700 font-bold">
+                                âœ“ {card.saveText || `Save â‚¹${Math.max(0, card.originalPrice - card.price)}`}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
+                                <input
+                                  type="text"
+                                  value={card.discountBadge}
+                                  onChange={(e) => updateField("discountBadge", e.target.value)}
+                                  className="px-2 py-0.5 rounded-lg border border-slate-300 text-[10px] font-black uppercase text-amber-700 bg-amber-50 outline-none w-20 text-center"
+                                />
+                              </div>
+                            </div>
                           </div>
 
-                          <div>
-                            <span className="text-[11px] text-[#64748B] font-semibold block">{cs.subject}</span>
-                            <h3 className="text-sm font-bold text-[#0A192F] leading-snug mt-0.5">{cs.title}</h3>
-                          </div>
+                          {/* Title & Subtitle */}
+                          <div className="space-y-2">
+                            <div>
+                              <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">Pass Title</label>
+                              <input
+                                type="text"
+                                value={card.title}
+                                onChange={(e) => updateField("title", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-[#0A192F] bg-slate-50 focus:bg-white outline-none focus:border-[#005A9C]"
+                              />
+                            </div>
 
-                          <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#334155] italic line-clamp-3">
-                            &ldquo;{cs.scenario}&rdquo;
-                          </div>
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Subtitle / Highlight</label>
+                              <input
+                                type="text"
+                                value={card.subtitle}
+                                onChange={(e) => updateField("subtitle", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#005A9C]"
+                              />
+                            </div>
 
-                          <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#005A9C] block mb-0.5">
-                              Model Answer (4-Step):
-                            </span>
-                            <p className="text-xs text-[#475569] line-clamp-3 leading-relaxed whitespace-pre-line">
-                              {cs.modelAnswer}
-                            </p>
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Description</label>
+                              <textarea
+                                rows={2}
+                                value={card.description}
+                                onChange={(e) => updateField("description", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#005A9C]"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Button Label</label>
+                              <input
+                                type="text"
+                                value={card.buttonText}
+                                onChange={(e) => updateField("buttonText", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#005A9C]"
+                              />
+                            </div>
                           </div>
                         </div>
 
-                        <div className="pt-3 mt-4 border-t border-[#F1F5F9] space-y-2.5">
-                          {cs.precedent && (
-                            <p className="text-[10px] text-[#64748B] truncate font-mono">
-                              ⚖️ {cs.precedent}
-                            </p>
-                          )}
-
-                          <div className="flex items-center justify-between gap-1.5">
-                            {/* Reorder Buttons to easily swap top 3 */}
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={idx === 0}
-                                onClick={() => {
-                                  if (idx === 0) return;
-                                  const updated = [...cases];
-                                  const temp = updated[idx];
-                                  updated[idx] = updated[idx - 1];
-                                  updated[idx - 1] = temp;
-                                  setCases(updated);
-                                  localStorage.setItem("lawkaksha_admin_cases", JSON.stringify(updated));
-                                  showToast(`Moved "${cs.title}" to #${idx}`);
-                                }}
-                                className="p-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                                title="Move Up (Prioritize for this week)"
-                              >
-                                <ArrowUp className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={idx === cases.length - 1}
-                                onClick={() => {
-                                  if (idx === cases.length - 1) return;
-                                  const updated = [...cases];
-                                  const temp = updated[idx];
-                                  updated[idx] = updated[idx + 1];
-                                  updated[idx + 1] = temp;
-                                  setCases(updated);
-                                  localStorage.setItem("lawkaksha_admin_cases", JSON.stringify(updated));
-                                  showToast(`Moved "${cs.title}" to #${idx + 2}`);
-                                }}
-                                className="p-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                                title="Move Down"
-                              >
-                                <ArrowDown className="w-3.5 h-3.5" />
-                              </button>
+                        {/* Live Mini Preview */}
+                        <div className="pt-3 border-t border-slate-100">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                            Student View Preview:
+                          </span>
+                          <div className="rounded-2xl bg-gradient-to-r from-[#EFF6FF] via-[#DBEAFE] to-[#BFDBFE] p-3.5 border border-[#BFDBFE] text-[#0A192F] space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/80 text-[#005A9C]">
+                                {card.streamBadge || "Paper 2 â€¢ 7 Chapters"}
+                              </span>
+                              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
+                                {card.discountBadge}
+                              </span>
                             </div>
-
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                onClick={() => setCaseModal({ open: true, mode: "edit", data: cs })}
-                                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-bold flex items-center gap-1 cursor-pointer"
-                                title="Edit Case Study"
-                              >
-                                <Edit3 className="w-3.5 h-3.5 text-[#005A9C]" />
-                                <span>Edit</span>
-                              </button>
-                              <button
-                                onClick={async () => {
-                                  if (confirm(`Delete case scenario "${cs.title}"?`)) {
-                                    const next = cases.filter((c) => c.id !== cs.id);
-                                    setCases(next);
-                                    localStorage.setItem("lawkaksha_admin_cases", JSON.stringify(next));
-                                    window.dispatchEvent(new Event("storage"));
-                                    try {
-                                      await adminFetch(`/api/admin/cases/${cs.id}`, { method: "DELETE" });
-                                    } catch {}
-                                    showToast("Case deleted.");
-                                  }
-                                }}
-                                className="p-1.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 transition-colors cursor-pointer"
-                                title="Delete Case"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                            <p className="text-xs font-bold text-[#0A192F] truncate">{card.title}</p>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-sm font-black text-[#005A9C]">â‚¹{card.price}</span>
+                              <span className="text-[10px] line-through text-slate-500">â‚¹{card.originalPrice}</span>
+                              <span className="text-[9px] font-bold text-emerald-700 bg-white/70 px-1.5 rounded">
+                                {card.saveText}
+                              </span>
                             </div>
                           </div>
                         </div>
                       </div>
                     );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+                  })()}
 
-          {/* TAB 6: GOOGLE FORM MCQ TESTS (DORMANT BEHIND FEATURE FLAG) */}
-          {SHOW_MCQ_TAB && activeTab === "mcq" && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-serif font-bold text-[#221D1D]">Google Form MCQ Tests</h2>
-                  <p className="text-xs text-[#4D433F] mt-0.5">
-                    Directly attach &amp; publish Google Form MCQ quizzes, chapter mock drills, and full-length exam papers.
-                  </p>
-                </div>
-                <button
-                  onClick={() =>
-                    setMcqModal({
-                      open: true,
-                      mode: "add",
-                      data: {
-                        course: "ca",
-                        subject: "The Indian Contract Act, 1872",
-                        questionCount: 30,
-                        duration: 30,
-                        totalMarks: 30,
-                        status: "Active",
-                        formUrl: "",
-                        instructions: "Attempt all questions in one sitting. Follow official exam guidelines.",
-                      },
-                    })
-                  }
-                  className="px-4 py-2.5 rounded-full bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#221D1D] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Google Form Test</span>
-                </button>
-              </div>
+                  {/* CARD 2: CSEET PASS */}
+                  {(() => {
+                    const card = promoBanners.csCard;
+                    const updateField = <K extends keyof PromoPassCard>(field: K, val: PromoPassCard[K]) => {
+                      const nextPrice = field === "price" ? (val as number) : card.price;
+                      const nextOrig = field === "originalPrice" ? (val as number) : card.originalPrice;
+                      const saveDiff = Math.max(0, nextOrig - nextPrice);
+                      setPromoBanners({
+                        ...promoBanners,
+                        csCard: {
+                          ...card,
+                          [field]: val,
+                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save â‚¹${saveDiff}` : card.saveText),
+                        },
+                      });
+                    };
 
-              {/* TESTS LIST */}
-              {mcqTests.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-[#E7E4E7] p-12 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#C4E1EC]/60 text-[#221D1D] flex items-center justify-center mx-auto border border-[#AED7E9]">
-                    <Sparkles className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-sm font-bold text-[#221D1D]">No Google Form Tests Added Yet</h3>
-                  <p className="text-xs text-[#77716E] max-w-sm mx-auto">
-                    Click &quot;Add Google Form Test&quot; above to paste your Google Form link and make it available to enrolled students.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {mcqTests.map((test) => (
-                    <div
-                      key={test.id}
-                      className="bg-white rounded-3xl border border-[#E7E4E7] shadow-xs p-5 flex flex-col justify-between hover:shadow-md transition-all space-y-4"
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                              test.course === "ca"
-                                ? "bg-[#F7892A]/15 text-[#221D1D] border-[#F7892A]/40"
-                                : test.course === "cs"
-                                ? "bg-[#C4E1EC]/60 text-[#221D1D] border-[#AED7E9]"
-                                : "bg-[#BFAFE5]/30 text-[#221D1D] border-[#BFAFE5]"
-                            }`}
-                          >
-                            {test.course === "ca" ? "CA Foundation" : test.course === "cs" ? "CSEET" : "All Courses"}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              test.status === "Active"
-                                ? "bg-[#AED7E9]/40 text-[#221D1D] border border-[#AED7E9]"
-                                : "bg-[#F7F7F5] text-[#77716E] border border-[#E7E4E7]"
-                            }`}
-                          >
-                            {test.status}
-                          </span>
+                    return (
+                      <div className="bg-white rounded-3xl border border-[#A7F3D0] shadow-xs p-5 flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
+                        <div className="space-y-4">
+                          {/* Header badge */}
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
+                              ðŸŽ¯ 2. CSEET Pass
+                            </span>
+                            <span className="text-[10px] font-bold text-slate-500">
+                              Left Banner (CSEET)
+                            </span>
+                          </div>
+
+                          {/* Price Row: Big Bold Easy Inputs */}
+                          <div className="grid grid-cols-2 gap-3 bg-emerald-50/50 p-3 rounded-2xl border border-emerald-200">
+                            <div>
+                              <label className="text-[10px] font-bold text-emerald-950 uppercase block mb-1">
+                                Selling Price (â‚¹) *
+                              </label>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-2 text-xs font-black text-emerald-800">â‚¹</span>
+                                <input
+                                  type="number"
+                                  value={card.price}
+                                  onChange={(e) => updateField("price", parseInt(e.target.value) || 0)}
+                                  className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-emerald-300 text-sm font-black text-emerald-950 bg-white outline-none focus:border-emerald-600"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                                Original Cut Price (â‚¹)
+                              </label>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">â‚¹</span>
+                                <input
+                                  type="number"
+                                  value={card.originalPrice}
+                                  onChange={(e) => updateField("originalPrice", parseInt(e.target.value) || 0)}
+                                  className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-emerald-300 text-sm font-bold text-slate-600 bg-white outline-none focus:border-emerald-600"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-emerald-200/60">
+                              <span className="text-emerald-800 font-bold">
+                                âœ“ {card.saveText || `Save â‚¹${Math.max(0, card.originalPrice - card.price)}`}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
+                                <input
+                                  type="text"
+                                  value={card.discountBadge}
+                                  onChange={(e) => updateField("discountBadge", e.target.value)}
+                                  className="px-2 py-0.5 rounded-lg border border-slate-300 text-[10px] font-black uppercase text-amber-700 bg-amber-50 outline-none w-20 text-center"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Title & Subtitle */}
+                          <div className="space-y-2">
+                            <div>
+                              <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">Pass Title</label>
+                              <input
+                                type="text"
+                                value={card.title}
+                                onChange={(e) => updateField("title", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-[#0A192F] bg-slate-50 focus:bg-white outline-none focus:border-emerald-600"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Subtitle / Highlight</label>
+                              <input
+                                type="text"
+                                value={card.subtitle}
+                                onChange={(e) => updateField("subtitle", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-emerald-600"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Description</label>
+                              <textarea
+                                rows={2}
+                                value={card.description}
+                                onChange={(e) => updateField("description", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-emerald-600"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Button Label</label>
+                              <input
+                                type="text"
+                                value={card.buttonText}
+                                onChange={(e) => updateField("buttonText", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-emerald-600"
+                              />
+                            </div>
+                          </div>
                         </div>
 
-                        <div>
-                          <span className="text-[11px] text-[#4B8097] font-semibold block">{test.subject}</span>
-                          <h3 className="text-sm font-bold text-[#221D1D] leading-snug mt-0.5">{test.title}</h3>
-                        </div>
-
-                        {/* Test Spec Pills */}
-                        <div className="flex items-center gap-2 flex-wrap text-[11px]">
-                          <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
-                            📝 {test.questionCount || 30} Questions
+                        {/* Live Mini Preview */}
+                        <div className="pt-3 border-t border-slate-100">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                            Student View Preview:
                           </span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
-                            ⏱️ {test.duration || 30} Mins
-                          </span>
-                          <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
-                            🎯 {test.totalMarks || 30} Marks
-                          </span>
-                        </div>
-
-                        {test.instructions && (
-                          <p className="text-xs text-[#77716E] bg-[#F7F7F5] p-2.5 rounded-2xl border border-[#E7E4E7] leading-relaxed line-clamp-2">
-                            {test.instructions}
-                          </p>
-                        )}
-
-                        {/* URL snippet */}
-                        <div className="p-2 rounded-2xl bg-[#F7F7F5] border border-[#E7E4E7] flex items-center justify-between gap-2 text-xs">
-                          <span className="text-[#77716E] truncate font-mono text-[11px] flex-1">
-                            {test.formUrl || "No Google Form URL provided"}
-                          </span>
-                          <button
-                            onClick={() => {
-                              if (test.formUrl) {
-                                navigator.clipboard.writeText(test.formUrl);
-                                showToast("Google Form link copied to clipboard!");
-                              }
-                            }}
-                            className="p-1 rounded-lg text-[#77716E] hover:text-[#221D1D] transition-colors"
-                            title="Copy Form URL"
-                          >
-                            <Share2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-100 p-3.5 border border-emerald-200 text-emerald-950 space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/80 text-emerald-800">
+                                {card.streamBadge || "ICSI â€¢ 8 Exam Units"}
+                              </span>
+                              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
+                                {card.discountBadge}
+                              </span>
+                            </div>
+                            <p className="text-xs font-bold text-emerald-950 truncate">{card.title}</p>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-sm font-black text-emerald-800">â‚¹{card.price}</span>
+                              <span className="text-[10px] line-through text-slate-500">â‚¹{card.originalPrice}</span>
+                              <span className="text-[9px] font-bold text-emerald-700 bg-white/70 px-1.5 rounded">
+                                {card.saveText}
+                              </span>
+                            </div>
+                          </div>
                         </div>
                       </div>
+                    );
+                  })()}
 
-                      {/* Action buttons */}
-                      <div className="pt-3 border-t border-[#E7E4E7] flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setPreviewFormModal({ open: true, url: test.formUrl, title: test.title })}
-                            className="px-3 py-1.5 rounded-full bg-[#C4E1EC]/60 hover:bg-[#C4E1EC] text-[#221D1D] text-xs font-semibold flex items-center gap-1.5 border border-[#AED7E9] transition-colors cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Preview Form</span>
-                          </button>
-                          {test.formUrl && (
-                            <a
-                              href={test.formUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="p-2 rounded-full hover:bg-[#F7F7F5] text-[#77716E] hover:text-[#221D1D] transition-colors"
-                              title="Open in new tab"
+                  {/* CARD 3: ALL-ACCESS DUAL COMBO PASS */}
+                  {(() => {
+                    const card = promoBanners.comboCard;
+                    const updateField = <K extends keyof PromoPassCard>(field: K, val: PromoPassCard[K]) => {
+                      const nextPrice = field === "price" ? (val as number) : card.price;
+                      const nextOrig = field === "originalPrice" ? (val as number) : card.originalPrice;
+                      const saveDiff = Math.max(0, nextOrig - nextPrice);
+                      setPromoBanners({
+                        ...promoBanners,
+                        comboCard: {
+                          ...card,
+                          [field]: val,
+                          saveText: field === "saveText" ? (val as string) : (saveDiff > 0 ? `Save â‚¹${saveDiff}` : card.saveText),
+                        },
+                      });
+                    };
+
+                    return (
+                      <div className="bg-white rounded-3xl border border-[#D8B4FE] shadow-xs p-5 flex flex-col justify-between space-y-4 hover:shadow-md transition-all">
+                        <div className="space-y-4">
+                          {/* Header badge */}
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F6EFFD] text-[#7E22CE] border border-[#D8B4FE]">
+                              ðŸ‘‘ 3. All-Access Dual Pass
+                            </span>
+                            <span className="text-[10px] font-bold text-[#7E22CE]">
+                              Right Banner (All Students)
+                            </span>
+                          </div>
+
+                          {/* Price Row: Big Bold Easy Inputs */}
+                          <div className="grid grid-cols-2 gap-3 bg-[#FAF5FF] p-3 rounded-2xl border border-[#E9D5FF]">
+                            <div>
+                              <label className="text-[10px] font-bold text-[#581C87] uppercase block mb-1">
+                                Selling Price (â‚¹) *
+                              </label>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-2 text-xs font-black text-[#7E22CE]">â‚¹</span>
+                                <input
+                                  type="number"
+                                  value={card.price}
+                                  onChange={(e) => updateField("price", parseInt(e.target.value) || 0)}
+                                  className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-[#D8B4FE] text-sm font-black text-[#581C87] bg-white outline-none focus:border-[#7E22CE]"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                                Original Cut Price (â‚¹)
+                              </label>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-2 text-xs font-bold text-slate-400">â‚¹</span>
+                                <input
+                                  type="number"
+                                  value={card.originalPrice}
+                                  onChange={(e) => updateField("originalPrice", parseInt(e.target.value) || 0)}
+                                  className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-[#D8B4FE] text-sm font-bold text-slate-600 bg-white outline-none focus:border-[#7E22CE]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="col-span-2 flex items-center justify-between text-[11px] pt-1 border-t border-[#E9D5FF]">
+                              <span className="text-[#7E22CE] font-bold">
+                                âœ“ {card.saveText || `Save â‚¹${Math.max(0, card.originalPrice - card.price)}`}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <label className="text-[10px] font-bold text-slate-500">Ribbon:</label>
+                                <input
+                                  type="text"
+                                  value={card.discountBadge}
+                                  onChange={(e) => updateField("discountBadge", e.target.value)}
+                                  className="px-2 py-0.5 rounded-lg border border-slate-300 text-[10px] font-black uppercase text-amber-700 bg-amber-50 outline-none w-20 text-center"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Title & Subtitle */}
+                          <div className="space-y-2">
+                            <div>
+                              <label className="text-[10px] font-bold text-[#0A192F] uppercase block mb-1">Pass Title</label>
+                              <input
+                                type="text"
+                                value={card.title}
+                                onChange={(e) => updateField("title", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-[#0A192F] bg-slate-50 focus:bg-white outline-none focus:border-[#7E22CE]"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Subtitle / Highlight</label>
+                              <input
+                                type="text"
+                                value={card.subtitle}
+                                onChange={(e) => updateField("subtitle", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#7E22CE]"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Description</label>
+                              <textarea
+                                rows={2}
+                                value={card.description}
+                                onChange={(e) => updateField("description", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#7E22CE]"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Button Label</label>
+                              <input
+                                type="text"
+                                value={card.buttonText}
+                                onChange={(e) => updateField("buttonText", e.target.value)}
+                                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:bg-white outline-none focus:border-[#7E22CE]"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Live Mini Preview */}
+                        <div className="pt-3 border-t border-slate-100">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                            Student View Preview:
+                          </span>
+                          <div className="rounded-2xl bg-gradient-to-br from-[#3B0764] via-[#581C87] to-[#7E22CE] p-3.5 border border-[#9333EA]/40 text-white space-y-1.5 shadow-xs">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-white/20 text-[#FDE68A]">
+                                {card.streamBadge || "Best Value â€¢ All-Access"}
+                              </span>
+                              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">
+                                {card.discountBadge}
+                              </span>
+                            </div>
+                            <p className="text-xs font-bold text-white truncate">{card.title}</p>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-sm font-black text-amber-300">â‚¹{card.price}</span>
+                              <span className="text-[10px] line-through text-white/60">â‚¹{card.originalPrice}</span>
+                              <span className="text-[9px] font-bold text-amber-300 bg-white/15 px-1.5 rounded">
+                                {card.saveText}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* BOTTOM SAVE & DIRECT REDIRECT BAR */}
+                <div className="bg-white rounded-3xl border border-[#CBD5E1] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs text-[#475569]">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>
+                      When you click <strong>Save Passes Live</strong>, pricing is synced immediately to MongoDB Atlas and the live student portal.
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <a
+                      href="/student"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] text-[#005A9C] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <span>Open /student</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={handleSavePromoBanners}
+                      disabled={isSavingPromo}
+                      className="px-6 py-2.5 rounded-full bg-[#005A9C] hover:bg-[#004880] text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      {isSavingPromo ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isSavingPromo ? "Saving Passes..." : "Save Passes Live"}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: SUBSCRIPTIONS */}
+            {activeTab === "subscriptions" && (
+              <div className="space-y-6">
+                {/* HEADER */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-bold text-[#0A192F]">Subscriptions &amp; Student Passes</h2>
+                    <p className="text-xs text-[#475569] font-medium mt-0.5">Manage 30-day monthly passes, renewals, and WhatsApp reminder triggers.</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleExportSubscriptions}
+                      className="px-4 py-2 rounded-full bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                      title="Export all subscriptions as CSV file"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#005A9C]" />
+                      <span>Export CSV</span>
+                    </button>
+                    <button
+                      onClick={() => setSubModal({
+                        open: true,
+                        mode: "add",
+                        data: {
+                          accessStatus: "Active",
+                          paymentMode: "UPI / Razorpay",
+                          targetExam: "CA Foundation Paper 2",
+                          amount: "â‚¹99",
+                          item: "CA Foundation Business Laws (Monthly Access)",
+                        }
+                      })}
+                      className="px-4 py-2 rounded-full bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
+                    >
+                      <Plus className="w-4 h-4 text-white" />
+                      <span>Add Subscription</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* EXPIRING SOON ALERT BANNER */}
+                {expiringSoonCount > 0 && (
+                  <div className="p-4 rounded-3xl bg-amber-50 border border-amber-300 text-[#0A192F] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in shadow-xs">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-800 shrink-0 border border-amber-200">
+                        <AlertTriangle className="w-4 h-4 text-amber-700" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-[#0A192F]">
+                          {expiringSoonCount} Student Pass{expiringSoonCount > 1 ? "es" : ""} Expiring Soon (â‰¤ 5 Days)
+                        </p>
+                        <p className="text-[#475569] text-[11px] font-medium mt-0.5">
+                          Click the green WhatsApp button next to any student to send an instant pre-formatted renewal link.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setSubFilterTab("expiring_soon")}
+                      className="px-3.5 py-1.5 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-xs shrink-0 transition-colors cursor-pointer"
+                    >
+                      View {expiringSoonCount} Expiring
+                    </button>
+                  </div>
+                )}
+
+                {/* SEARCH & SUB-FILTERS */}
+                <div className="bg-white rounded-2xl p-3.5 border border-[#CBD5E1] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] rounded-xl overflow-x-auto border border-[#CBD5E1]">
+                    <button
+                      onClick={() => setSubFilterTab("all")}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${subFilterTab === "all" ? "bg-white text-[#0A192F] font-bold shadow-xs border border-[#CBD5E1]" : "text-[#475569] hover:text-[#0A192F]"
+                        }`}
+                    >
+                      All Passes ({subscriptions.length})
+                    </button>
+                    <button
+                      onClick={() => setSubFilterTab("active")}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${subFilterTab === "active" ? "bg-emerald-100 text-emerald-900 font-bold shadow-xs border border-emerald-300" : "text-[#475569] hover:text-[#0A192F]"
+                        }`}
+                    >
+                      Active ({activeSubsCount})
+                    </button>
+                    <button
+                      onClick={() => setSubFilterTab("expiring_soon")}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${subFilterTab === "expiring_soon" ? "bg-amber-100 text-amber-900 font-bold shadow-xs border border-amber-300" : "text-[#475569] hover:text-[#0A192F]"
+                        }`}
+                    >
+                      Expiring Soon ({expiringSoonCount})
+                    </button>
+                    <button
+                      onClick={() => setSubFilterTab("revoked")}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${subFilterTab === "revoked" ? "bg-rose-100 text-rose-900 font-bold shadow-xs border border-rose-300" : "text-[#475569] hover:text-[#0A192F]"
+                        }`}
+                    >
+                      Revoked ({subscriptions.filter((s) => s.accessStatus === "Revoked").length})
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-[#CBD5E1] w-full sm:w-64 shadow-2xs">
+                    <Search className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                    <input
+                      type="text"
+                      placeholder="Search student, roll, email..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full text-xs text-[#0A192F] bg-transparent outline-none placeholder:text-[#64748B] font-medium"
+                    />
+                  </div>
+                </div>
+
+                {/* SUBSCRIPTIONS LIST */}
+                <div className="bg-white rounded-3xl border border-[#CBD5E1] shadow-sm overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs min-w-[720px]">
+                      <thead className="bg-[#F8FAFC] border-b border-[#CBD5E1] text-[#1E293B] font-bold text-[11px] uppercase tracking-wider">
+                        <tr>
+                          <th className="py-3 px-4">ID &amp; Date</th>
+                          <th className="py-3 px-4">Student</th>
+                          <th className="py-3 px-4">Course</th>
+                          <th className="py-3 px-4">Fee</th>
+                          <th className="py-3 px-4">Validity</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F0]">
+                        {subscriptions
+                          .filter((s) => {
+                            if (subFilterTab === "active") return s.accessStatus === "Active";
+                            if (subFilterTab === "expiring_soon") return s.accessStatus === "Active" && s.daysRemaining !== undefined && s.daysRemaining <= 5;
+                            if (subFilterTab === "revoked") return s.accessStatus === "Revoked";
+                            return true;
+                          })
+                          .filter((s) =>
+                            s.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            s.studentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            s.studentRoll.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            s.email.toLowerCase().includes(searchQuery.toLowerCase())
+                          )
+                          .sort((a, b) => {
+                            // Prioritize student subscriptions over plan blueprints
+                            const isStudentA = Boolean(a.studentName || a.email);
+                            const isStudentB = Boolean(b.studentName || b.email);
+                            if (isStudentA && !isStudentB) return -1;
+                            if (!isStudentA && isStudentB) return 1;
+
+                            const timeA = new Date((a as any).createdAt || (a as any).updatedAt || a.date || 0).getTime();
+                            const timeB = new Date((b as any).createdAt || (b as any).updatedAt || b.date || 0).getTime();
+                            return timeB - timeA;
+                          })
+                          .map((sub) => {
+                            const isExpiring = sub.accessStatus === "Active" && sub.daysRemaining !== undefined && sub.daysRemaining <= 5;
+                            return (
+                              <tr key={sub.id} className="hover:bg-[#F8FAFC] transition-colors">
+                                <td className="py-3.5 px-4">
+                                  <p className="font-mono font-bold text-[#0A192F]">{sub.id}</p>
+                                  <p className="text-[11px] text-[#475569] font-medium">{sub.date}</p>
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <p className="font-bold text-[#0A192F]">{sub.studentName}</p>
+                                  <p className="text-[11px] text-[#005A9C] font-mono bg-[#EFF6FF] px-2 py-0.5 rounded-md inline-block mt-0.5 border border-[#BFDBFE] font-bold">{sub.studentRoll}</p>
+                                  <p className="text-[11px] text-[#475569] font-medium">{sub.email}</p>
+                                  {sub.phone && <p className="text-[11px] text-[#475569] font-mono font-medium">{sub.phone}</p>}
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <p className="text-[#0A192F] font-bold">{sub.item}</p>
+                                  <p className="text-[11px] text-[#475569] font-medium">{sub.targetExam}</p>
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <p className="text-xs font-bold font-serif text-[#0A192F]">{sub.amount}</p>
+                                  <p className="text-[11px] text-[#475569] font-medium">{sub.paymentMode}</p>
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${isExpiring
+                                    ? "bg-amber-100 text-amber-900 border-amber-300 animate-pulse"
+                                    : "bg-[#EFF6FF] text-[#005A9C] border-[#BFDBFE]"
+                                    }`}>
+                                    {sub.daysRemaining !== undefined ? `${sub.daysRemaining} days left` : "30 days"}
+                                  </span>
+                                </td>
+                                <td className="py-3.5 px-4">
+                                  <button
+                                    onClick={async () => {
+                                      const nextStatus: SubscriptionRecord["accessStatus"] = sub.accessStatus === "Active" ? "Revoked" : "Active";
+                                      const updated = subscriptions.map((item) => (item.id === sub.id ? { ...item, accessStatus: nextStatus } : item));
+                                      setSubscriptions(updated);
+                                      localStorage.setItem("lawkaksha_admin_subs", JSON.stringify(updated));
+                                      showToast(`Access ${nextStatus} for ${sub.studentName}`);
+                                      try {
+                                        await adminFetch(`/api/admin/subscriptions/${sub.id}`, {
+                                          method: "PUT",
+                                          headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ accessStatus: nextStatus }),
+                                        });
+                                      } catch { }
+                                    }}
+                                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all ${sub.accessStatus === "Active"
+                                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                      : "bg-rose-50 text-rose-700 border border-rose-200"
+                                      }`}
+                                  >
+                                    {sub.accessStatus === "Active" ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                                    <span>{sub.accessStatus === "Active" ? "Active" : "Revoked"}</span>
+                                  </button>
+                                </td>
+                                <td className="py-3.5 px-4 text-right">
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    {/* WHATSAPP 1-CLICK RENEWAL TRIGGER */}
+                                    <a
+                                      href={getWhatsAppReminderUrl(sub)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      title="Send WhatsApp Renewal Reminder"
+                                      className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors flex items-center justify-center cursor-pointer"
+                                    >
+                                      <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                                    </a>
+
+                                    {/* RENEW 30 DAYS */}
+                                    <button
+                                      onClick={async () => {
+                                        const renewed = subscriptions.map((item) =>
+                                          item.id === sub.id ? { ...item, daysRemaining: 30, accessStatus: "Active" as const } : item
+                                        );
+                                        setSubscriptions(renewed);
+                                        localStorage.setItem("lawkaksha_admin_subs", JSON.stringify(renewed));
+                                        showToast(`Renewed 30 days for ${sub.studentName}`);
+                                        try {
+                                          await adminFetch(`/api/admin/subscriptions/${sub.id}`, {
+                                            method: "PUT",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ daysRemaining: 30, accessStatus: "Active" }),
+                                          });
+                                        } catch { }
+                                      }}
+                                      title="Renew 30 Days"
+                                      className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 transition-colors cursor-pointer"
+                                    >
+                                      <RefreshCw className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      onClick={() => setSubModal({ open: true, mode: "edit", data: sub })}
+                                      title="Edit Subscription"
+                                      className="p-1.5 rounded-lg bg-[#F7F7F5] hover:bg-[#E7E4E7] text-[#221D1D] transition-colors cursor-pointer border border-[#E7E4E7]"
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      onClick={async () => {
+                                        if (confirm(`Delete subscription record for ${sub.studentName}?`)) {
+                                          const filtered = subscriptions.filter((s) => s.id !== sub.id);
+                                          setSubscriptions(filtered);
+                                          localStorage.setItem("lawkaksha_admin_subs", JSON.stringify(filtered));
+                                          showToast(`Subscription ${sub.id} deleted.`);
+                                          try {
+                                            await adminFetch(`/api/admin/subscriptions/${sub.id}`, { method: "DELETE" });
+                                          } catch { }
+                                        }
+                                      }}
+                                      title="Delete Subscription"
+                                      className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: COURSES & CONTENT (STRUCTURED HIERARCHY - P5) */}
+            {activeTab === "books_and_notes" && (
+              <AdminCoursesContentTab
+                adminFetch={adminFetch}
+                showToast={showToast}
+                autoOpenUploadSignal={quickUploadTrigger}
+                onPreviewPdf={(item) =>
+                  setPreviewPdfModal({
+                    open: true,
+                    title: item.title,
+                    pdfUrl: item.pdfUrl,
+                    isSample: item.isSample,
+                  })
+                }
+              />
+            )}
+
+            {/* TAB 4: STUDENTS */}
+            {activeTab === "students" && (
+              <AdminStudentsTab
+                students={students}
+                subscriptions={subscriptions}
+                orders={ordersList}
+                searchQuery={studentSearchQuery}
+                onSearchChange={setStudentSearchQuery}
+                accessFilter={studentStatusFilter}
+                onAccessFilterChange={setStudentStatusFilter}
+                onAddStudent={() => {
+                  setStudentFormError("");
+                  setStudentModal({
+                    open: true,
+                    mode: "add",
+                    data: { is_active: true, drm_access: true, target_exam: "CA Foundation Paper 2" },
+                  });
+                }}
+                onEditStudent={(std) => {
+                  setStudentFormError("");
+                  setStudentModal({ open: true, mode: "edit", data: std });
+                }}
+                onToggleDrm={handleToggleStudentDrm}
+                onResetDevice={async (std) => {
+                  try {
+                    const res = await adminFetch(`/api/admin/students/${std.id}/reset-device`, {
+                      method: "POST",
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                      showToast(`Device session reset for ${std.name}! They can now log in freely.`);
+                      setStudents((prev) =>
+                        prev.map((s) =>
+                          s.id === std.id ? { ...s, activeDeviceId: "", activeDeviceName: "" } : s
+                        )
+                      );
+                      return true;
+                    }
+                    showToast(data.message || "Failed to reset device session.");
+                    return false;
+                  } catch {
+                    showToast("Network error resetting device session.");
+                    return false;
+                  }
+                }}
+                onDeleteStudent={async (std) => {
+                  const next = students.filter((s) => s.id !== std.id);
+                  setStudents(next);
+                  localStorage.setItem("lawkaksha_admin_students", JSON.stringify(next));
+                  try {
+                    await adminFetch(`/api/admin/students/${std.id}`, { method: "DELETE" });
+                  } catch { }
+                  showToast("Student deleted.");
+                }}
+                onRefreshStudents={async () => {
+                  try {
+                    const res = await adminFetch(`/api/admin/students`);
+                    const data = await res.json();
+                    if (Array.isArray(data?.students)) {
+                      setStudents(data.students);
+                      localStorage.setItem("lawkaksha_admin_students", JSON.stringify(data.students));
+                      showToast("Students directory refreshed.");
+                    }
+                  } catch {
+                    showToast("Unable to refresh students right now.");
+                  }
+                }}
+                onExportCsv={handleExportStudents}
+                onNavigateTab={(tab) => setActiveTab(tab as TabType)}
+              />
+            )}
+
+            {/* TAB 5: WEEKLY CASES (STUDENT DASHBOARD HUB) */}
+            {(activeTab === "cases" || activeTab === "student_cases") && (
+              <div className="space-y-6">
+                {/* HEADER BANNER WITH STUDENT DASHBOARD SYNC INFO */}
+                <div className="bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-white p-5 rounded-3xl border border-[#BFDBFE] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#005A9C] text-white">
+                        STUDENT DASHBOARD LIVE
+                      </span>
+                      <span className="text-xs text-[#005A9C] font-bold">
+                        Top 3 Cases Showcased On Student Dashboard Home
+                      </span>
+                    </div>
+                    <h2 className="text-lg font-bold text-[#0A192F] mt-1">
+                      Student Dashboard Case Studies Manager
+                    </h2>
+                    <p className="text-xs text-[#475569] mt-0.5 max-w-2xl">
+                      The first 3 case studies below are actively showcased with full scenarios and model answers on every student&apos;s main dashboard page. Add, edit, delete, or use Move Up/Down to update which 3 cases are featured each week.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() =>
+                      setCaseModal({
+                        open: true,
+                        mode: "add",
+                        data: {
+                          day: "Monster Monday",
+                          badge: "ICAI FAVORITE",
+                          subject: "The Indian Contract Act, 1872",
+                          marks: "6/6 Marks",
+                          scenario: "",
+                          modelAnswer: "",
+                          precedent: "",
+                        },
+                      })
+                    }
+                    className="px-4 py-2.5 rounded-xl bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold flex items-center gap-2 shadow-xs cursor-pointer shrink-0 transition-all active:scale-95"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add New Case Study</span>
+                  </button>
+                </div>
+
+                {/* SEGREGATION DISTINCTION BANNER */}
+                <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-3 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-amber-900 shrink-0">Note:</span>
+                    <span className="text-amber-800">
+                      <strong>100% Isolated (Student Dashboard Only):</strong> These are the <strong>Student Dashboard Weekly Cases</strong> shown at <code>/student</code>. Changes here never affect the public website <code>/case-studies</code>.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("website_case_studies")}
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 font-bold border border-amber-300 transition-all text-[11px] flex items-center gap-1.5 shrink-0 shadow-2xs cursor-pointer"
+                  >
+                    <Scale className="w-3.5 h-3.5 text-amber-800" />
+                    <span>Manage Main Website Cases â†—</span>
+                  </button>
+                </div>
+
+                {cases.length === 0 ? (
+                  <div className="bg-white rounded-3xl border border-[#CBD5E1] p-12 text-center max-w-md mx-auto space-y-3">
+                    <Flame className="w-10 h-10 text-amber-500 mx-auto" />
+                    <h3 className="text-sm font-bold text-[#0A192F]">No Case Studies in Database</h3>
+                    <p className="text-xs text-[#64748B]">Click &ldquo;Add New Case Study&rdquo; to create weekly cases for students.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    {cases.map((cs, idx) => {
+                      const isTopThree = idx < 3;
+                      return (
+                        <div
+                          key={cs.id || idx}
+                          className={`bg-white rounded-3xl border shadow-sm p-5 flex flex-col justify-between transition-all relative ${isTopThree ? "border-[#93C5FD] ring-2 ring-[#005A9C]/10" : "border-[#E2E8F0] hover:border-[#CBD5E1]"
+                            }`}
+                        >
+                          <div className="space-y-3">
+                            {/* Live Showcase Indicator Badge */}
+                            <div className="flex items-center justify-between gap-1">
+                              <span
+                                className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${isTopThree
+                                  ? "bg-emerald-50 text-emerald-800 border border-emerald-300 font-extrabold"
+                                  : "bg-[#F1F5F9] text-[#64748B] border border-[#CBD5E1]"
+                                  }`}
+                              >
+                                {isTopThree ? `â­ï¸ Case #${idx + 1} of the Week` : `ðŸ“‹ Reserve #${idx + 1}`}
+                              </span>
+                              <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#B45309] px-2 py-0.5 rounded-full border border-[#FDE68A]">
+                                {cs.badge || cs.marks || "6 Marks"}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-1 pt-1">
+                              <span className="text-xs font-bold text-[#005A9C] uppercase tracking-wide">{cs.day}</span>
+                              <span className="text-[10px] text-[#64748B] font-mono">{cs.marks || "6/6 Marks"}</span>
+                            </div>
+
+                            <div>
+                              <span className="text-[11px] text-[#64748B] font-semibold block">{cs.subject}</span>
+                              <h3 className="text-sm font-bold text-[#0A192F] leading-snug mt-0.5">{cs.title}</h3>
+                            </div>
+
+                            <div className="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#334155] italic line-clamp-3">
+                              &ldquo;{cs.scenario}&rdquo;
+                            </div>
+
+                            <div>
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#005A9C] block mb-0.5">
+                                Model Answer (4-Step):
+                              </span>
+                              <p className="text-xs text-[#475569] line-clamp-3 leading-relaxed whitespace-pre-line">
+                                {cs.modelAnswer}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="pt-3 mt-4 border-t border-[#F1F5F9] space-y-2.5">
+                            {cs.precedent && (
+                              <p className="text-[10px] text-[#64748B] truncate font-mono">
+                                âš–ï¸ {cs.precedent}
+                              </p>
+                            )}
+
+                            <div className="flex items-center justify-between gap-1.5">
+                              {/* Reorder Buttons to easily swap top 3 */}
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => {
+                                    if (idx === 0) return;
+                                    const updated = [...cases];
+                                    const temp = updated[idx];
+                                    updated[idx] = updated[idx - 1];
+                                    updated[idx - 1] = temp;
+                                    setCases(updated);
+                                    localStorage.setItem("lawkaksha_admin_cases", JSON.stringify(updated));
+                                    showToast(`Moved "${cs.title}" to #${idx}`);
+                                  }}
+                                  className="p-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                  title="Move Up (Prioritize for this week)"
+                                >
+                                  <ArrowUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === cases.length - 1}
+                                  onClick={() => {
+                                    if (idx === cases.length - 1) return;
+                                    const updated = [...cases];
+                                    const temp = updated[idx];
+                                    updated[idx] = updated[idx + 1];
+                                    updated[idx + 1] = temp;
+                                    setCases(updated);
+                                    localStorage.setItem("lawkaksha_admin_cases", JSON.stringify(updated));
+                                    showToast(`Moved "${cs.title}" to #${idx + 2}`);
+                                  }}
+                                  className="p-1.5 rounded-lg border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                  title="Move Down"
+                                >
+                                  <ArrowDown className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  onClick={() => setCaseModal({ open: true, mode: "edit", data: cs })}
+                                  className="px-2.5 py-1.5 rounded-xl bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#0A192F] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                                  title="Edit Case Study"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5 text-[#005A9C]" />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    if (confirm(`Delete case scenario "${cs.title}"?`)) {
+                                      const next = cases.filter((c) => c.id !== cs.id);
+                                      setCases(next);
+                                      localStorage.setItem("lawkaksha_admin_cases", JSON.stringify(next));
+                                      window.dispatchEvent(new Event("storage"));
+                                      try {
+                                        await adminFetch(`/api/admin/cases/${cs.id}`, { method: "DELETE" });
+                                      } catch { }
+                                      showToast("Case deleted.");
+                                    }
+                                  }}
+                                  className="p-1.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 transition-colors cursor-pointer"
+                                  title="Delete Case"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 6: GOOGLE FORM MCQ TESTS (DORMANT BEHIND FEATURE FLAG) */}
+            {SHOW_MCQ_TAB && activeTab === "mcq" && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-serif font-bold text-[#221D1D]">Google Form MCQ Tests</h2>
+                    <p className="text-xs text-[#4D433F] mt-0.5">
+                      Directly attach &amp; publish Google Form MCQ quizzes, chapter mock drills, and full-length exam papers.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() =>
+                      setMcqModal({
+                        open: true,
+                        mode: "add",
+                        data: {
+                          course: "ca",
+                          subject: "The Indian Contract Act, 1872",
+                          questionCount: 30,
+                          duration: 30,
+                          totalMarks: 30,
+                          status: "Active",
+                          formUrl: "",
+                          instructions: "Attempt all questions in one sitting. Follow official exam guidelines.",
+                        },
+                      })
+                    }
+                    className="px-4 py-2.5 rounded-full bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#221D1D] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Google Form Test</span>
+                  </button>
+                </div>
+
+                {/* TESTS LIST */}
+                {mcqTests.length === 0 ? (
+                  <div className="bg-white rounded-3xl border border-[#E7E4E7] p-12 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#C4E1EC]/60 text-[#221D1D] flex items-center justify-center mx-auto border border-[#AED7E9]">
+                      <Sparkles className="w-6 h-6" />
+                    </div>
+                    <h3 className="text-sm font-bold text-[#221D1D]">No Google Form Tests Added Yet</h3>
+                    <p className="text-xs text-[#77716E] max-w-sm mx-auto">
+                      Click &quot;Add Google Form Test&quot; above to paste your Google Form link and make it available to enrolled students.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {mcqTests.map((test) => (
+                      <div
+                        key={test.id}
+                        className="bg-white rounded-3xl border border-[#E7E4E7] shadow-xs p-5 flex flex-col justify-between hover:shadow-md transition-all space-y-4"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${test.course === "ca"
+                                ? "bg-[#F7892A]/15 text-[#221D1D] border-[#F7892A]/40"
+                                : test.course === "cs"
+                                  ? "bg-[#C4E1EC]/60 text-[#221D1D] border-[#AED7E9]"
+                                  : "bg-[#BFAFE5]/30 text-[#221D1D] border-[#BFAFE5]"
+                                }`}
                             >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                              {test.course === "ca" ? "CA Foundation" : test.course === "cs" ? "CSEET" : "All Courses"}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${test.status === "Active"
+                                ? "bg-[#AED7E9]/40 text-[#221D1D] border border-[#AED7E9]"
+                                : "bg-[#F7F7F5] text-[#77716E] border border-[#E7E4E7]"
+                                }`}
+                            >
+                              {test.status}
+                            </span>
+                          </div>
+
+                          <div>
+                            <span className="text-[11px] text-[#4B8097] font-semibold block">{test.subject}</span>
+                            <h3 className="text-sm font-bold text-[#221D1D] leading-snug mt-0.5">{test.title}</h3>
+                          </div>
+
+                          {/* Test Spec Pills */}
+                          <div className="flex items-center gap-2 flex-wrap text-[11px]">
+                            <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
+                              ðŸ“ {test.questionCount || 30} Questions
+                            </span>
+                            <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
+                              â±ï¸ {test.duration || 30} Mins
+                            </span>
+                            <span className="px-2.5 py-1 rounded-full bg-[#F7F7F5] border border-[#E7E4E7] font-semibold text-[#4D433F]">
+                              ðŸŽ¯ {test.totalMarks || 30} Marks
+                            </span>
+                          </div>
+
+                          {test.instructions && (
+                            <p className="text-xs text-[#77716E] bg-[#F7F7F5] p-2.5 rounded-2xl border border-[#E7E4E7] leading-relaxed line-clamp-2">
+                              {test.instructions}
+                            </p>
                           )}
+
+                          {/* URL snippet */}
+                          <div className="p-2 rounded-2xl bg-[#F7F7F5] border border-[#E7E4E7] flex items-center justify-between gap-2 text-xs">
+                            <span className="text-[#77716E] truncate font-mono text-[11px] flex-1">
+                              {test.formUrl || "No Google Form URL provided"}
+                            </span>
+                            <button
+                              onClick={() => {
+                                if (test.formUrl) {
+                                  navigator.clipboard.writeText(test.formUrl);
+                                  showToast("Google Form link copied to clipboard!");
+                                }
+                              }}
+                              className="p-1 rounded-lg text-[#77716E] hover:text-[#221D1D] transition-colors"
+                              title="Copy Form URL"
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => setMcqModal({ open: true, mode: "edit", data: test })}
-                            className="p-1.5 rounded-xl bg-white border border-[#E7E4E7] hover:bg-[#F7F7F5] text-[#221D1D]"
-                            title="Edit Test"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={async () => {
-                              if (confirm(`Delete test "${test.title}"?`)) {
-                                const next = mcqTests.filter((t) => t.id !== test.id);
-                                setMcqTests(next);
-                                localStorage.setItem("lawkaksha_admin_mcqs", JSON.stringify(next));
-                                try {
-                                  await adminFetch(`/api/admin/mcq-tests/${test.id}`, { method: "DELETE" });
-                                } catch {}
-                                showToast("Test deleted.");
-                              }
-                            }}
-                            className="p-1.5 rounded-xl bg-white border border-[#F4C5C0] hover:bg-[#F4C5C0]/30 text-[#C35F3B]"
-                            title="Delete Test"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                        {/* Action buttons */}
+                        <div className="pt-3 border-t border-[#E7E4E7] flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setPreviewFormModal({ open: true, url: test.formUrl, title: test.title })}
+                              className="px-3 py-1.5 rounded-full bg-[#C4E1EC]/60 hover:bg-[#C4E1EC] text-[#221D1D] text-xs font-semibold flex items-center gap-1.5 border border-[#AED7E9] transition-colors cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Preview Form</span>
+                            </button>
+                            {test.formUrl && (
+                              <a
+                                href={test.formUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-2 rounded-full hover:bg-[#F7F7F5] text-[#77716E] hover:text-[#221D1D] transition-colors"
+                                title="Open in new tab"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => setMcqModal({ open: true, mode: "edit", data: test })}
+                              className="p-1.5 rounded-xl bg-white border border-[#E7E4E7] hover:bg-[#F7F7F5] text-[#221D1D]"
+                              title="Edit Test"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={async () => {
+                                if (confirm(`Delete test "${test.title}"?`)) {
+                                  const next = mcqTests.filter((t) => t.id !== test.id);
+                                  setMcqTests(next);
+                                  localStorage.setItem("lawkaksha_admin_mcqs", JSON.stringify(next));
+                                  try {
+                                    await adminFetch(`/api/admin/mcq-tests/${test.id}`, { method: "DELETE" });
+                                  } catch { }
+                                  showToast("Test deleted.");
+                                }
+                              }}
+                              className="p-1.5 rounded-xl bg-white border border-[#F4C5C0] hover:bg-[#F4C5C0]/30 text-[#C35F3B]"
+                              title="Delete Test"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 7: COUPONS */}
+            {activeTab === "coupons" && (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-serif font-bold text-[#221D1D]">Discount Coupons</h2>
+                    <p className="text-xs text-[#4D433F] mt-0.5">Create and manage discount promo codes for subscriptions.</p>
+                  </div>
+                  <button
+                    onClick={() => setCouponModal({ open: true, mode: "add", data: { status: "Active", discountPercent: 20, minOrder: 99, maxUses: 500, usedCount: 0, expiryDate: "2026-12-31" } })}
+                    className="px-4 py-2 rounded-full bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#221D1D] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Coupon</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {coupons.map((cp) => (
+                    <div key={cp.id} className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-base font-extrabold font-mono text-[#221D1D] bg-[#BFAFE5]/40 px-3 py-1 rounded-xl border border-[#BFAFE5]">
+                          {cp.code}
+                        </span>
+                        <span className="text-[10px] font-bold text-[#221D1D] bg-[#AED7E9]/40 px-2.5 py-0.5 rounded-full border border-[#AED7E9]">
+                          {cp.status}
+                        </span>
+                      </div>
+                      <div className="space-y-1 text-xs text-[#4D433F]">
+                        <p><strong>Discount:</strong> {cp.discountPercent}% OFF</p>
+                        <p><strong>Min Order:</strong> â‚¹{cp.minOrder}</p>
+                        <p><strong>Redeemed:</strong> {cp.usedCount} / {cp.maxUses} times</p>
+                        <p><strong>Expires:</strong> {cp.expiryDate}</p>
+                      </div>
+                      <div className="pt-3 border-t border-[#E7E4E7] flex items-center justify-end gap-1.5">
+                        <button onClick={() => setCouponModal({ open: true, mode: "edit", data: cp })} className="p-1.5 rounded-xl bg-white border border-[#E7E4E7] hover:bg-[#F7F7F5] text-[#221D1D]" title="Edit Coupon">
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={async () => {
+                            if (confirm(`Delete coupon ${cp.code}?`)) {
+                              const next = coupons.filter((c) => c.id !== cp.id);
+                              setCoupons(next);
+                              localStorage.setItem("lawkaksha_admin_coupons", JSON.stringify(next));
+                              try {
+                                await adminFetch(`/api/admin/coupons/${cp.id}`, { method: "DELETE" });
+                              } catch { }
+                              showToast("Coupon deleted.");
+                            }
+                          }}
+                          className="p-1.5 rounded-xl bg-white border border-[#F4C5C0] hover:bg-[#F4C5C0]/30 text-[#C35F3B]"
+                          title="Delete Coupon"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 7: COUPONS */}
-          {activeTab === "coupons" && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-serif font-bold text-[#221D1D]">Discount Coupons</h2>
-                  <p className="text-xs text-[#4D433F] mt-0.5">Create and manage discount promo codes for subscriptions.</p>
-                </div>
-                <button
-                  onClick={() => setCouponModal({ open: true, mode: "add", data: { status: "Active", discountPercent: 20, minOrder: 99, maxUses: 500, usedCount: 0, expiryDate: "2026-12-31" } })}
-                  className="px-4 py-2 rounded-full bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#221D1D] text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Coupon</span>
-                </button>
               </div>
+            )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {coupons.map((cp) => (
-                  <div key={cp.id} className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-base font-extrabold font-mono text-[#221D1D] bg-[#BFAFE5]/40 px-3 py-1 rounded-xl border border-[#BFAFE5]">
-                        {cp.code}
-                      </span>
-                      <span className="text-[10px] font-bold text-[#221D1D] bg-[#AED7E9]/40 px-2.5 py-0.5 rounded-full border border-[#AED7E9]">
-                        {cp.status}
-                      </span>
-                    </div>
-                    <div className="space-y-1 text-xs text-[#4D433F]">
-                      <p><strong>Discount:</strong> {cp.discountPercent}% OFF</p>
-                      <p><strong>Min Order:</strong> ₹{cp.minOrder}</p>
-                      <p><strong>Redeemed:</strong> {cp.usedCount} / {cp.maxUses} times</p>
-                      <p><strong>Expires:</strong> {cp.expiryDate}</p>
-                    </div>
-                    <div className="pt-3 border-t border-[#E7E4E7] flex items-center justify-end gap-1.5">
-                      <button onClick={() => setCouponModal({ open: true, mode: "edit", data: cp })} className="p-1.5 rounded-xl bg-white border border-[#E7E4E7] hover:bg-[#F7F7F5] text-[#221D1D]" title="Edit Coupon">
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={async () => {
-                          if (confirm(`Delete coupon ${cp.code}?`)) {
-                            const next = coupons.filter((c) => c.id !== cp.id);
-                            setCoupons(next);
-                            localStorage.setItem("lawkaksha_admin_coupons", JSON.stringify(next));
-                            try {
-                              await adminFetch(`/api/admin/coupons/${cp.id}`, { method: "DELETE" });
-                            } catch {}
-                            showToast("Coupon deleted.");
-                          }
-                        }}
-                        className="p-1.5 rounded-xl bg-white border border-[#F4C5C0] hover:bg-[#F4C5C0]/30 text-[#C35F3B]"
-                        title="Delete Coupon"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+            {/* WEBSITE EDIT: EXAM COUNTDOWN & DAILY MCQ CHALLENGE */}
+            {(activeTab === "exam_countdown_qotd" || activeTab === "qotd") && (
+              <AdminExamCountdownAndQOTDTab adminFetch={adminFetch} showToast={showToast} />
+            )}
 
-          {/* WEBSITE EDIT: EXAM COUNTDOWN & DAILY MCQ CHALLENGE */}
-          {(activeTab === "exam_countdown_qotd" || activeTab === "qotd") && (
-            <AdminExamCountdownAndQOTDTab adminFetch={adminFetch} showToast={showToast} />
-          )}
+            {/* MODULE B1: ORDERS & BOOKINGS MANAGEMENT */}
+            {activeTab === "orders" && (
+              <AdminOrdersTab adminFetch={adminFetch} showToast={showToast} />
+            )}
 
-          {/* MODULE B1: ORDERS & BOOKINGS MANAGEMENT */}
-          {activeTab === "orders" && (
-            <AdminOrdersTab adminFetch={adminFetch} showToast={showToast} />
-          )}
+            {/* MODULE B3: LIVE BROADCAST ANNOUNCEMENT BAR */}
+            {activeTab === "broadcast" && (
+              <AdminBroadcastTab
+                announcement={announcement}
+                setAnnouncement={setAnnouncement}
+                handleSaveAnnouncement={handleSaveAnnouncement}
+                isSavingAnnouncement={isSavingAnnouncement}
+                showToast={showToast}
+              />
+            )}
 
-          {/* MODULE B3: LIVE BROADCAST ANNOUNCEMENT BAR */}
-          {activeTab === "broadcast" && (
-            <AdminBroadcastTab
-              announcement={announcement}
-              setAnnouncement={setAnnouncement}
-              handleSaveAnnouncement={handleSaveAnnouncement}
-              isSavingAnnouncement={isSavingAnnouncement}
-              showToast={showToast}
-            />
-          )}
+            {/* MODULE B4: CAROUSEL SLIDES EDITOR */}
+            {activeTab === "carousel" && (
+              <AdminCarouselTab adminFetch={adminFetch} showToast={showToast} />
+            )}
 
-          {/* MODULE B4: CAROUSEL SLIDES EDITOR */}
-          {activeTab === "carousel" && (
-            <AdminCarouselTab adminFetch={adminFetch} showToast={showToast} />
-          )}
-
-          {/* MAIN WEBSITE CASE STUDIES DIRECTORY (/case-studies) */}
-          {activeTab === "website_case_studies" && (
-            <AdminWebsiteCaseStudiesTab
-              adminFetch={adminFetch}
-              showToast={showToast}
-              onSwitchToStudentCases={() => setActiveTab("cases")}
-            />
-          )}
-
-          {/* WEBSITE QUIZ QUESTIONS (LIVELY UPDATED ON MAIN WEBSITE) */}
-          {activeTab === "website_quiz" && (
-            <div className="space-y-4">
-              <div className="bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-white p-5 rounded-3xl border border-[#BFDBFE] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                      LIVE HOMEPAGE FEED
-                    </span>
-                    <span className="text-xs text-[#005A9C] font-bold">
-                      Main Website • Daily High-Yield MCQ Challenge
-                    </span>
-                  </div>
-                  <h2 className="text-lg font-bold text-[#0A192F] mt-1">
-                    Website Quiz Questions Manager
-                  </h2>
-                  <p className="text-xs text-[#475569] mt-0.5">
-                    Add, edit, or delete questions. Click &ldquo;Save MCQ Challenge&rdquo; to lively update the questions shown on the main website immediately.
-                  </p>
-                </div>
-              </div>
-
-              <AdminExamCountdownAndQOTDTab
+            {/* MAIN WEBSITE CASE STUDIES DIRECTORY (/case-studies) */}
+            {activeTab === "website_case_studies" && (
+              <AdminWebsiteCaseStudiesTab
                 adminFetch={adminFetch}
                 showToast={showToast}
-                initialSection="mcq"
+                onSwitchToStudentCases={() => setActiveTab("cases")}
               />
-            </div>
-          )}
+            )}
 
-          {/* MODULE B6: EXPENSES TRACKER & P&L */}
-          {activeTab === "expenses" && (
-            <AdminExpensesTab adminFetch={adminFetch} showToast={showToast} />
-          )}
+            {/* MAIN WEBSITE FREE SAMPLE PDFS (/sample-pdfs) */}
+            {activeTab === "sample_pdfs" && (
+              <AdminSamplePdfsTab
+                adminFetch={adminFetch}
+                showToast={showToast}
+                onUploadFile={handleFileUpload}
+                isUploadingFile={isUploadingFile}
+                onPreviewPdf={(item) =>
+                  setPreviewPdfModal({
+                    open: true,
+                    title: item.title,
+                    pdfUrl: item.pdfUrl,
+                    isSample: true,
+                  })
+                }
+              />
+            )}
 
-          {/* MODULE B7: PROMOTIONAL OFFERS */}
-          {activeTab === "offers" && (
-            <AdminOffersTab adminFetch={adminFetch} showToast={showToast} />
-          )}
+            {/* WEBSITE QUIZ QUESTIONS (LIVELY UPDATED ON MAIN WEBSITE) */}
+            {activeTab === "website_quiz" && (
+              <div className="space-y-4">
+                <div className="bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-white p-5 rounded-3xl border border-[#BFDBFE] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        LIVE HOMEPAGE FEED
+                      </span>
+                      <span className="text-xs text-[#005A9C] font-bold">
+                        Main Website â€¢ Daily High-Yield MCQ Challenge
+                      </span>
+                    </div>
+                    <h2 className="text-lg font-bold text-[#0A192F] mt-1">
+                      Website Quiz Questions Manager
+                    </h2>
+                    <p className="text-xs text-[#475569] mt-0.5">
+                      Add, edit, or delete questions. Click &ldquo;Save MCQ Challenge&rdquo; to lively update the questions shown on the main website immediately.
+                    </p>
+                  </div>
+                </div>
 
-          {/* MODULE B10: PAYMENTS LEDGER & CSV EXPORTS */}
-          {activeTab === "payments" && (
-            <AdminPaymentsTab adminFetch={adminFetch} showToast={showToast} />
-          )}
+                <AdminExamCountdownAndQOTDTab
+                  adminFetch={adminFetch}
+                  showToast={showToast}
+                  initialSection="mcq"
+                />
+              </div>
+            )}
 
-          {/* MODULE B11: PLATFORM SETTINGS */}
-          {activeTab === "settings" && (
-            <AdminSettingsTab adminFetch={adminFetch} showToast={showToast} />
-          )}
+            {/* MODULE B6: EXPENSES TRACKER & P&L */}
+            {activeTab === "expenses" && (
+              <AdminExpensesTab adminFetch={adminFetch} showToast={showToast} />
+            )}
+
+            {/* MODULE B7: PROMOTIONAL OFFERS */}
+            {activeTab === "offers" && (
+              <AdminOffersTab adminFetch={adminFetch} showToast={showToast} />
+            )}
+
+            {/* MODULE B10: PAYMENTS LEDGER & CSV EXPORTS */}
+            {activeTab === "payments" && (
+              <AdminPaymentsTab adminFetch={adminFetch} showToast={showToast} />
+            )}
+
+            {/* MODULE B11: PLATFORM SETTINGS */}
+            {activeTab === "settings" && (
+              <AdminSettingsTab adminFetch={adminFetch} showToast={showToast} />
+            )}
 
           </div>
 
@@ -3520,10 +3042,10 @@ export default function AdminPortalPage() {
                   <p className="text-[10px] font-semibold text-[#77716E]">Quick Select Standard PDF:</p>
                   <div className="flex flex-wrap gap-1">
                     {[
-                      { label: "Partnership LDR Charts", url: "/notes/partnership-ldr-charts.pdf", type: "ldr", title: "Partnership Act — Last Day Revision (LDR) Flowcharts", pages: "18 Pages (LDR Revision Charts)" },
-                      { label: "Partnership Infographics", url: "/notes/partnership-infographics.pdf", type: "infographic", title: "Partnership Act — Visual Infographics & Concept Mind Maps", pages: "12 Infographic Sheets" },
-                      { label: "Partnership Practice Questions", url: "/notes/indian-partnership-act-practice-questions.pdf", type: "practice", title: "Indian Partnership Act — Practice Questions & Case Problems", pages: "25 Pages" },
-                      { label: "Smart Revision Question Bank (Part 1)", url: "/notes/smart-revision-question-bank-part-1.pdf", type: "practice", title: "Smart Revision Question Bank (Part 1) — With Detailed Solutions", pages: "65+ Pages" },
+                      { label: "Partnership LDR Charts", url: "/notes/partnership-ldr-charts.pdf", type: "ldr", title: "Partnership Act â€” Last Day Revision (LDR) Flowcharts", pages: "18 Pages (LDR Revision Charts)" },
+                      { label: "Partnership Infographics", url: "/notes/partnership-infographics.pdf", type: "infographic", title: "Partnership Act â€” Visual Infographics & Concept Mind Maps", pages: "12 Infographic Sheets" },
+                      { label: "Partnership Practice Questions", url: "/notes/indian-partnership-act-practice-questions.pdf", type: "practice", title: "Indian Partnership Act â€” Practice Questions & Case Problems", pages: "25 Pages" },
+                      { label: "Smart Revision Question Bank (Part 1)", url: "/notes/smart-revision-question-bank-part-1.pdf", type: "practice", title: "Smart Revision Question Bank (Part 1) â€” With Detailed Solutions", pages: "65+ Pages" },
                       { label: "September 2026 Paper Analysis", url: "/notes/september-2026-paper-analysis.pdf", type: "pyq", title: "September 2026 Paper Analysis & Detailed Model Answers", pages: "16 Pages" },
                       { label: "Partnership Unit 1 Notes", url: "/notes/unit-1-general-nature-of-partnership.pdf", type: "notes", title: "Unit 1: General Nature of Partnership", pages: "24 Pages" },
                       { label: "Partnership Unit 2 Notes", url: "/notes/unit-2-relations-of-partners.pdf", type: "notes", title: "Unit 2: Relations of Partners", pages: "28 Pages" },
@@ -3706,17 +3228,17 @@ export default function AdminPortalPage() {
                   onChange={(e) => setSubModal({ ...subModal, data: { ...subModal.data, item: e.target.value } })}
                   className="w-full p-2.5 rounded-2xl border border-[#E7E4E7] outline-none focus:border-[#BFAFE5] bg-white text-xs text-[#221D1D]"
                 >
-                  <option value="CA Foundation Business Laws (Monthly Access)">CA Foundation Business Laws (₹99/Month)</option>
-                  <option value="CSEET Business Laws and Management (Monthly Access)">CSEET Business Laws and Management (₹99/Month)</option>
+                  <option value="CA Foundation Business Laws (Monthly Access)">CA Foundation Business Laws (â‚¹99/Month)</option>
+                  <option value="CSEET Business Laws and Management (Monthly Access)">CSEET Business Laws and Management (â‚¹99/Month)</option>
                 </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#4D433F] mb-1">Fee Amount (₹)</label>
+                  <label className="block font-semibold text-[#4D433F] mb-1">Fee Amount (â‚¹)</label>
                   <input
                     type="text"
-                    value={subModal.data.amount || "₹99"}
+                    value={subModal.data.amount || "â‚¹99"}
                     onChange={(e) => setSubModal({ ...subModal, data: { ...subModal.data, amount: e.target.value } })}
                     className="w-full p-2.5 rounded-2xl border border-[#E7E4E7] outline-none focus:border-[#BFAFE5] font-bold text-xs text-[#221D1D]"
                   />
@@ -3755,7 +3277,7 @@ export default function AdminPortalPage() {
                     phone: subModal.data.phone || "+91 98000 00000",
                     item: subModal.data.item || "CA Foundation Business Laws (Monthly Access)",
                     targetExam: subModal.data.targetExam || "CA Foundation Paper 2",
-                    amount: subModal.data.amount || "₹99",
+                    amount: subModal.data.amount || "â‚¹99",
                     date: subModal.data.date || new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
                     paymentMode: subModal.data.paymentMode || "UPI / Razorpay",
                     accessStatus: subModal.data.accessStatus || "Active",
@@ -3858,7 +3380,7 @@ export default function AdminPortalPage() {
               {/* Pricing */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-[#4D433F] mb-1">Selling Price (₹) *</label>
+                  <label className="block font-semibold text-[#4D433F] mb-1">Selling Price (â‚¹) *</label>
                   <input
                     type="number"
                     value={productModal.data.price || 99}
@@ -3867,7 +3389,7 @@ export default function AdminPortalPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#4D433F] mb-1">Original Price / MRP (₹)</label>
+                  <label className="block font-semibold text-[#4D433F] mb-1">Original Price / MRP (â‚¹)</label>
                   <input
                     type="number"
                     value={productModal.data.originalPrice || 299}
@@ -4088,109 +3610,186 @@ export default function AdminPortalPage() {
       )}
 
       {/* 4. STUDENT MODAL */}
-      {studentModal.open && (
-        <div className="fixed inset-0 z-50 bg-[#0A192F]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 max-w-md w-full shadow-2xl border border-[#CBD5E1] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
-              <h3 className="text-base font-bold text-[#0A192F]">
-                {studentModal.mode === "add" ? "Add Student" : "Edit Student"}
-              </h3>
-              <button onClick={() => setStudentModal({ open: false, mode: "add", data: {} })} className="p-2 rounded-xl hover:bg-[#F1F5F9] text-[#64748B] hover:text-[#0A192F] cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-[#1E293B] mb-1">Student Name *</label>
-                <input
-                  type="text"
-                  value={studentModal.data.name || ""}
-                  onChange={(e) => setStudentModal({ ...studentModal, data: { ...studentModal.data, name: e.target.value } })}
-                  placeholder="e.g. Student Name"
-                  className="w-full p-2.5 rounded-xl border border-[#CBD5E1] outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 text-xs font-semibold text-[#0A192F] placeholder-[#64748B]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#1E293B] mb-1">Student / Roll ID *</label>
-                <input
-                  type="text"
-                  value={studentModal.data.student_id || ""}
-                  onChange={(e) => setStudentModal({ ...studentModal, data: { ...studentModal.data, student_id: e.target.value } })}
-                  placeholder="LRK-2026-001234"
-                  className="w-full p-2.5 rounded-xl border border-[#CBD5E1] outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 font-mono text-xs font-bold text-[#005A9C] placeholder-[#64748B]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#1E293B] mb-1">Email Address *</label>
-                <input
-                  type="email"
-                  value={studentModal.data.email || ""}
-                  onChange={(e) => setStudentModal({ ...studentModal, data: { ...studentModal.data, email: e.target.value } })}
-                  placeholder="student@thelawkaksha.com"
-                  className="w-full p-2.5 rounded-xl border border-[#CBD5E1] outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 text-xs font-semibold text-[#0A192F] placeholder-[#64748B]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#1E293B] mb-1">Target Exam</label>
-                <select
-                  value={studentModal.data.target_exam || "CA Foundation Paper 2"}
-                  onChange={(e) => setStudentModal({ ...studentModal, data: { ...studentModal.data, target_exam: e.target.value } })}
-                  className="w-full p-2.5 rounded-xl border border-[#CBD5E1] outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 bg-white text-xs font-semibold text-[#0A192F]"
-                >
-                  <option value="CA Foundation Paper 2">CA Foundation Paper 2 (Business Laws)</option>
-                  <option value="CSEET Business Laws and Management">CSEET Business Laws and Management</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-2">
-              <button
-                onClick={() => setStudentModal({ open: false, mode: "add", data: {} })}
-                className="px-4 py-2 rounded-full text-xs font-bold text-[#475569] hover:bg-[#F1F5F9] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={async () => {
-                  if (!studentModal.data.name) return alert("Please enter student name");
-                  const isAdd = studentModal.mode === "add";
-                  const payload: StudentRecord = {
-                    id: studentModal.data.id || `std-${Date.now()}`,
-                    student_id: studentModal.data.student_id || `LRK-2026-00${Math.floor(1000 + Math.random() * 9000)}`,
-                    name: studentModal.data.name || "",
-                    email: studentModal.data.email || "student@thelawkaksha.com",
-                    phone: studentModal.data.phone || "+91 98000 00000",
-                    target_exam: studentModal.data.target_exam || "CA Foundation Paper 2",
-                    is_active: studentModal.data.is_active !== undefined ? studentModal.data.is_active : true,
-                    drm_access: studentModal.data.drm_access !== undefined ? studentModal.data.drm_access : true,
-                    enrolled_books: studentModal.data.enrolled_books || ["CA Foundation Business Laws"],
-                    joined_date: studentModal.data.joined_date || "Today",
-                  };
-                  const next = isAdd ? [...students, payload] : students.map((s) => (s.id === payload.id ? payload : s));
+      <AdminModal
+        open={studentModal.open}
+        onClose={() => !isSavingStudent && setStudentModal({ open: false, mode: "add", data: {} })}
+        title={studentModal.mode === "add" ? "Add New Student" : "Edit Student"}
+        subtitle={
+          studentModal.mode === "add"
+            ? "Create a student profile and configure initial DRM access."
+            : "Update student details, target exam, and DRM permissions."
+        }
+        size="sm"
+        footer={
+          <>
+            <AdminButton
+              variant="secondary"
+              size="sm"
+              disabled={isSavingStudent}
+              onClick={() => setStudentModal({ open: false, mode: "add", data: {} })}
+            >
+              Cancel
+            </AdminButton>
+            <AdminButton
+              variant="primary"
+              size="sm"
+              loading={isSavingStudent}
+              onClick={async () => {
+                if (!studentModal.data.name?.trim()) {
+                  setStudentFormError("Please enter the student's full name.");
+                  return;
+                }
+                setStudentFormError("");
+                setIsSavingStudent(true);
+                const isAdd = studentModal.mode === "add";
+                const payload: StudentRecord = {
+                  id: studentModal.data.id || `std-${Date.now()}`,
+                  student_id:
+                    studentModal.data.student_id ||
+                    `LRK-2026-00${Math.floor(1000 + Math.random() * 9000)}`,
+                  name: studentModal.data.name.trim(),
+                  email: studentModal.data.email?.trim() || "student@thelawkaksha.com",
+                  phone: studentModal.data.phone?.trim() || "+91 98000 00000",
+                  target_exam: studentModal.data.target_exam || "CA Foundation Paper 2",
+                  is_active:
+                    studentModal.data.is_active !== undefined ? studentModal.data.is_active : true,
+                  drm_access:
+                    studentModal.data.drm_access !== undefined ? studentModal.data.drm_access : true,
+                  enrolled_books: studentModal.data.enrolled_books || [
+                    "CA Foundation Business Laws",
+                  ],
+                  joined_date: studentModal.data.joined_date || "Today",
+                };
+                try {
+                  const res = await adminFetch(`/api/admin/students${!isAdd ? "/" + payload.id : ""}`, {
+                    method: isAdd ? "POST" : "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                  });
+                  const json = await res.json().catch(() => null);
+                  const saved = (json?.student as StudentRecord) || payload;
+                  const next = isAdd
+                    ? [saved, ...students]
+                    : students.map((s) => (s.id === payload.id ? { ...s, ...saved } : s));
                   setStudents(next);
                   localStorage.setItem("lawkaksha_admin_students", JSON.stringify(next));
                   setStudentModal({ open: false, mode: "add", data: {} });
-                  try {
-                    await adminFetch(`/api/admin/students${!isAdd ? "/" + payload.id : ""}`, {
-                      method: isAdd ? "POST" : "PUT",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify(payload),
-                    });
-                  } catch {}
                   showToast(isAdd ? "Student added!" : "Student updated!");
-                }}
-                className="px-5 py-2 rounded-full bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold shadow-xs cursor-pointer transition-all"
-              >
-                {studentModal.mode === "add" ? "Create Student" : "Save Changes"}
-              </button>
+                } catch {
+                  const next = isAdd
+                    ? [payload, ...students]
+                    : students.map((s) => (s.id === payload.id ? payload : s));
+                  setStudents(next);
+                  localStorage.setItem("lawkaksha_admin_students", JSON.stringify(next));
+                  setStudentModal({ open: false, mode: "add", data: {} });
+                  showToast(isAdd ? "Student saved locally." : "Student updated locally.");
+                } finally {
+                  setIsSavingStudent(false);
+                }
+              }}
+            >
+              {studentModal.mode === "add" ? "Create Student" : "Save Changes"}
+            </AdminButton>
+          </>
+        }
+      >
+        <div className="space-y-3.5">
+          {studentFormError && (
+            <p className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+              {studentFormError}
+            </p>
+          )}
+          <AdminInput
+            label="Student Name"
+            required
+            value={studentModal.data.name || ""}
+            onChange={(e) =>
+              setStudentModal({
+                ...studentModal,
+                data: { ...studentModal.data, name: e.target.value },
+              })
+            }
+            placeholder="e.g. Aarav Sharma"
+          />
+          <AdminInput
+            label="Student / Roll ID"
+            required
+            value={studentModal.data.student_id || ""}
+            onChange={(e) =>
+              setStudentModal({
+                ...studentModal,
+                data: { ...studentModal.data, student_id: e.target.value },
+              })
+            }
+            placeholder="LRK-2026-001234"
+            className="font-mono font-semibold text-[var(--lk-admin-primary)]"
+          />
+          <AdminInput
+            label="Email Address"
+            type="email"
+            required
+            value={studentModal.data.email || ""}
+            onChange={(e) =>
+              setStudentModal({
+                ...studentModal,
+                data: { ...studentModal.data, email: e.target.value },
+              })
+            }
+            placeholder="student@thelawkaksha.com"
+          />
+          <AdminInput
+            label="Phone Number"
+            type="tel"
+            value={studentModal.data.phone || ""}
+            onChange={(e) =>
+              setStudentModal({
+                ...studentModal,
+                data: { ...studentModal.data, phone: e.target.value },
+              })
+            }
+            placeholder="+91 98000 00000"
+          />
+          <AdminSelect
+            label="Target Exam"
+            value={studentModal.data.target_exam || "CA Foundation Paper 2"}
+            onChange={(e) =>
+              setStudentModal({
+                ...studentModal,
+                data: { ...studentModal.data, target_exam: e.target.value },
+              })
+            }
+            options={[
+              {
+                value: "CA Foundation Paper 2",
+                label: "CA Foundation Paper 2 (Business Laws)",
+              },
+              {
+                value: "CSEET Business Laws and Management",
+                label: "CSEET Business Laws and Management",
+              },
+            ]}
+          />
+          <label className="flex items-center justify-between p-3 rounded-xl bg-[var(--lk-admin-bg)] border border-[var(--lk-admin-border)] cursor-pointer">
+            <div>
+              <p className="text-xs font-semibold text-[var(--lk-admin-text)]">DRM Reader Access</p>
+              <p className="text-[11px] text-[var(--lk-admin-text-secondary)]">
+                Allow student to open protected study codices
+              </p>
             </div>
-          </div>
+            <input
+              type="checkbox"
+              checked={studentModal.data.drm_access !== false}
+              onChange={(e) =>
+                setStudentModal({
+                  ...studentModal,
+                  data: { ...studentModal.data, drm_access: e.target.checked },
+                })
+              }
+              className="w-4 h-4 accent-[var(--lk-admin-primary)] cursor-pointer"
+            />
+          </label>
         </div>
-      )}
+      </AdminModal>
 
       {/* 5. CASE STUDY MODAL */}
       {caseModal.open && (
@@ -4333,7 +3932,7 @@ export default function AdminPortalPage() {
                       body: JSON.stringify(payload),
                     });
                     showToast("Case study saved!");
-                  } catch {}
+                  } catch { }
                 }}
                 className="px-5 py-2.5 rounded-full bg-[#005A9C] hover:bg-[#004F8A] text-white text-xs font-bold shadow-xs cursor-pointer transition-all"
               >
@@ -4364,7 +3963,7 @@ export default function AdminPortalPage() {
                   type="text"
                   value={mcqModal.data.title || ""}
                   onChange={(e) => setMcqModal({ ...mcqModal, data: { ...mcqModal.data, title: e.target.value } })}
-                  placeholder="e.g. Weekly Mock Test 1 — Indian Contract Act (Sec 1-75)"
+                  placeholder="e.g. Weekly Mock Test 1 â€” Indian Contract Act (Sec 1-75)"
                   className="w-full p-2.5 rounded-2xl border border-[#E7E4E7] outline-none focus:border-[#BFAFE5] font-semibold text-[#221D1D]"
                 />
               </div>
@@ -4599,7 +4198,7 @@ export default function AdminPortalPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#4D433F] mb-1">Min Order (₹)</label>
+                  <label className="block font-semibold text-[#4D433F] mb-1">Min Order (â‚¹)</label>
                   <input
                     type="number"
                     value={couponModal.data.minOrder || 99}
@@ -4676,7 +4275,7 @@ export default function AdminPortalPage() {
                       body: JSON.stringify(payload),
                     });
                     showToast("Coupon saved!");
-                  } catch {}
+                  } catch { }
                 }}
                 className="px-5 py-2 rounded-full bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#221D1D] text-xs font-bold shadow-xs cursor-pointer"
               >
@@ -4761,7 +4360,7 @@ export default function AdminPortalPage() {
                 {/* SIMULATED DRM WATERMARK STRIP */}
                 <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-[#221D1D]/90 backdrop-blur-md text-white text-[11px] font-mono pointer-events-none flex items-center gap-2 border border-white/10 shadow-lg">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#4B8097]" />
-                  <span>The Law Kaksha DRM Protected • Direct Download Disabled</span>
+                  <span>The Law Kaksha DRM Protected â€¢ Direct Download Disabled</span>
                 </div>
               </div>
             </div>
@@ -4770,7 +4369,7 @@ export default function AdminPortalPage() {
             <div className="px-5 py-3 border-t border-[#E7E4E7] flex items-center justify-between text-xs text-[#77716E] bg-white">
               <div className="flex items-center gap-1.5 text-[11px] text-[#4B8097] font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>DRM Protection Active • Direct PDF Download Disabled</span>
+                <span>DRM Protection Active â€¢ Direct PDF Download Disabled</span>
               </div>
               <div className="flex items-center gap-2">
                 <button

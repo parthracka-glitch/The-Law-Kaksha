@@ -479,11 +479,10 @@ export function AdminWebsiteCaseStudiesTab({
                     <button
                       type="button"
                       onClick={() => handleToggleVisibility(cs)}
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer border ${
-                        isLive
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                          : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200"
-                      }`}
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer border ${isLive
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                        : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200"
+                        }`}
                       title="Click to toggle live visibility on website"
                     >
                       {isLive ? (
@@ -650,11 +649,10 @@ export function AdminWebsiteCaseStudiesTab({
                         key={b}
                         type="button"
                         onClick={() => setFormBadge(b)}
-                        className={`px-2 py-0.5 rounded-md text-[9px] font-bold border transition-colors ${
-                          formBadge === b
-                            ? "bg-[#005A9C] text-white border-[#005A9C]"
-                            : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
-                        }`}
+                        className={`px-2 py-0.5 rounded-md text-[9px] font-bold border transition-colors ${formBadge === b
+                          ? "bg-[#005A9C] text-white border-[#005A9C]"
+                          : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                          }`}
                       >
                         {b}
                       </button>

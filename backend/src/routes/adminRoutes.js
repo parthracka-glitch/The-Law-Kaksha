@@ -3380,4 +3380,263 @@ router.put("/admin/support-tickets/:id/reply", async (req, res) => {
   }
 });
 
+// -----------------------------------------------------------------------------
+// SAMPLE PDFS MANAGEMENT (Website /sample-pdfs & Free Preview Controls)
+// -----------------------------------------------------------------------------
+router.get("/admin/sample-pdfs", async (req, res) => {
+  try {
+    const combined = [];
+    const seenIds = new Set();
+
+    if (isConnected()) {
+      const [contentItems, resources, units, acts] = await Promise.all([
+        ContentItem.find().sort({ updatedAt: -1, createdAt: -1 }).lean(),
+        Resource.find().sort({ updatedAt: -1, createdAt: -1 }).lean(),
+        Unit.find().lean(),
+        Act.find().lean(),
+      ]);
+
+      const unitMap = new Map(units.map((u) => [u.id, u]));
+      const actMap = new Map(acts.map((a) => [a.id, a]));
+
+      for (const item of contentItems) {
+        const cleanId = item.id || String(item._id);
+        if (seenIds.has(cleanId)) continue;
+        seenIds.add(cleanId);
+        const unit = unitMap.get(item.unitId);
+        const act = unit ? actMap.get(unit.actId) : item.actId ? actMap.get(item.actId) : null;
+        combined.push({
+          id: cleanId,
+          sourceType: "content_item",
+          title: item.title,
+          course: act?.courseId || item.courseId || "course-ca-foundation",
+          actName: act?.title || "Study Material",
+          unitTitle: unit?.title || "",
+          type: item.type || "notes",
+          isSample: Boolean(item.isSample),
+          previewPagesLimit: Math.max(1, Number(item.sampleToPage || 5)),
+          pdfUrl: `/api/content/${cleanId}/file`,
+          sampleUrl: `/api/content/${cleanId}/file?sample=true`,
+          isStandalone: false,
+          createdAt: item.createdAt || null,
+        });
+      }
+
+      for (const r of resources) {
+        const cleanId = r.id || String(r._id);
+        if (seenIds.has(cleanId)) continue;
+        seenIds.add(cleanId);
+        combined.push({
+          id: cleanId,
+          sourceType: "resource",
+          title: r.title,
+          course: r.course || "ca-foundation",
+          actName: r.actName || "Core Study Material",
+          unitTitle: "",
+          type: r.type || "pdf",
+          isSample: Boolean(r.isSample),
+          previewPagesLimit: Math.max(1, Number(r.previewPagesLimit || 5)),
+          pdfUrl: r.pdfUrl || r.samplePdfUrl || "",
+          sampleUrl: r.samplePdfUrl || r.pdfUrl || "",
+          isStandalone: cleanId.startsWith("sample-"),
+          createdAt: r.createdAt || null,
+        });
+      }
+
+      return res.status(200).json({ success: true, source: "mongodb_atlas", items: combined });
+    }
+
+    // Local fallback storage
+    const localContent = Database.table("content_items").find();
+    const localResources = Database.table("resources").find();
+    const localUnits = Database.table("units").find();
+    const localActs = Database.table("acts").find();
+    const unitMap = new Map(localUnits.map((u) => [u.id, u]));
+    const actMap = new Map(localActs.map((a) => [a.id, a]));
+
+    for (const item of localContent) {
+      if (seenIds.has(item.id)) continue;
+      seenIds.add(item.id);
+      const unit = unitMap.get(item.unitId);
+      const act = unit ? actMap.get(unit.actId) : null;
+      combined.push({
+        id: item.id,
+        sourceType: "content_item",
+        title: item.title,
+        course: act?.courseId || item.courseId || "course-ca-foundation",
+        actName: act?.title || "Study Material",
+        unitTitle: unit?.title || "",
+        type: item.type || "notes",
+        isSample: Boolean(item.isSample),
+        previewPagesLimit: Math.max(1, Number(item.sampleToPage || 5)),
+        pdfUrl: `/api/content/${item.id}/file`,
+        sampleUrl: `/api/content/${item.id}/file?sample=true`,
+        isStandalone: false,
+        createdAt: item.createdAt || null,
+      });
+    }
+
+    for (const r of localResources) {
+      if (seenIds.has(r.id)) continue;
+      seenIds.add(r.id);
+      combined.push({
+        id: r.id,
+        sourceType: "resource",
+        title: r.title,
+        course: r.course || "ca-foundation",
+        actName: r.actName || "Core Study Material",
+        unitTitle: "",
+        type: r.type || "pdf",
+        isSample: Boolean(r.isSample),
+        previewPagesLimit: Math.max(1, Number(r.previewPagesLimit || 5)),
+        pdfUrl: r.pdfUrl || r.samplePdfUrl || "",
+        sampleUrl: r.samplePdfUrl || r.pdfUrl || "",
+        isStandalone: String(r.id || "").startsWith("sample-"),
+        createdAt: r.createdAt || null,
+      });
+    }
+
+    res.status(200).json({ success: true, source: "local_cache", items: combined });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Error loading sample PDFs: " + err.message });
+  }
+});
+
+router.patch("/admin/sample-pdfs/:id/toggle", async (req, res) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    const isSample = Boolean(req.body.isSample);
+    const previewPagesLimit = req.body.previewPagesLimit
+      ? Math.max(1, Math.min(25, Number(req.body.previewPagesLimit)))
+      : undefined;
+
+    if (isConnected()) {
+      const contentUpdate = { isSample };
+      if (previewPagesLimit !== undefined) contentUpdate.sampleToPage = previewPagesLimit;
+      const updatedContent = await ContentItem.findOneAndUpdate(
+        { id },
+        contentUpdate,
+        { new: true }
+      ).lean();
+      if (updatedContent) {
+        Database.table("content_items").update(id, contentUpdate);
+        return res.status(200).json({ success: true, item: updatedContent });
+      }
+
+      const resUpdate = { isSample };
+      if (previewPagesLimit !== undefined) resUpdate.previewPagesLimit = previewPagesLimit;
+      const updatedRes = await Resource.findOneAndUpdate(
+        { id },
+        resUpdate,
+        { new: true }
+      ).lean();
+      if (updatedRes) {
+        Database.table("resources").update(id, resUpdate);
+        return res.status(200).json({ success: true, item: updatedRes });
+      }
+      return res.status(404).json({ success: false, message: "PDF item not found." });
+    }
+
+    const contentTable = Database.table("content_items");
+    const existingContent = contentTable.findOne((c) => c.id === id);
+    if (existingContent) {
+      const patch = { isSample };
+      if (previewPagesLimit !== undefined) patch.sampleToPage = previewPagesLimit;
+      const updated = contentTable.update(id, patch);
+      return res.status(200).json({ success: true, item: updated });
+    }
+
+    const resTable = Database.table("resources");
+    const existingRes = resTable.findOne((r) => r.id === id);
+    if (existingRes) {
+      const patch = { isSample };
+      if (previewPagesLimit !== undefined) patch.previewPagesLimit = previewPagesLimit;
+      const updated = resTable.update(id, patch);
+      return res.status(200).json({ success: true, item: updated });
+    }
+
+    res.status(404).json({ success: false, message: "PDF item not found." });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Error updating sample status: " + err.message });
+  }
+});
+
+router.post("/admin/sample-pdfs", async (req, res) => {
+  try {
+    const title = String(req.body.title || "").trim();
+    const pdfUrl = String(req.body.pdfUrl || req.body.samplePdfUrl || "").trim();
+    if (!title || !pdfUrl) {
+      return res.status(400).json({ success: false, message: "Title and PDF file URL are required." });
+    }
+
+    const previewPagesLimit = Math.max(1, Math.min(25, Number(req.body.previewPagesLimit || 5)));
+    const payload = {
+      id: `sample-${Date.now()}`,
+      course: String(req.body.course || "ca-foundation"),
+      course_id: req.body.course === "cseet" ? "course-cseet" : "course-ca-foundation",
+      actName: String(req.body.actName || "Indian Contract Act, 1872"),
+      chapterNumber: 1,
+      type: String(req.body.type || "notes"),
+      title,
+      description: String(req.body.description || "Free sample preview PDF"),
+      pdfUrl,
+      samplePdfUrl: pdfUrl,
+      cloudinaryPublicId: String(req.body.cloudinaryPublicId || ""),
+      isSample: true,
+      status: "Published",
+      order: 0,
+      pages: `${previewPagesLimit} Pages Preview`,
+      previewPagesLimit,
+    };
+
+    if (isConnected()) {
+      const created = await Resource.findOneAndUpdate({ id: payload.id }, payload, {
+        upsert: true,
+        new: true,
+      }).lean();
+      Database.table("resources").insert(payload);
+      return res.status(201).json({ success: true, source: "mongodb_atlas", item: created });
+    }
+
+    const created = Database.table("resources").insert(payload);
+    res.status(201).json({ success: true, source: "local_cache", item: created });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Error creating sample PDF: " + err.message });
+  }
+});
+
+router.delete("/admin/sample-pdfs/:id", async (req, res) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    const isStandalone = id.startsWith("sample-");
+
+    if (isConnected()) {
+      if (isStandalone) {
+        await Resource.deleteOne({ id });
+        Database.table("resources").delete(id);
+        return res.status(200).json({ success: true, deleted: true });
+      }
+      // For course materials, only unfeature from sample list without deleting the course PDF
+      const updatedContent = await ContentItem.findOneAndUpdate({ id }, { isSample: false }, { new: true });
+      if (updatedContent) {
+        Database.table("content_items").update(id, { isSample: false });
+        return res.status(200).json({ success: true, unfeatured: true });
+      }
+      await Resource.findOneAndUpdate({ id }, { isSample: false });
+      Database.table("resources").update(id, { isSample: false });
+      return res.status(200).json({ success: true, unfeatured: true });
+    }
+
+    if (isStandalone) {
+      Database.table("resources").delete(id);
+      return res.status(200).json({ success: true, deleted: true });
+    }
+    Database.table("content_items").update(id, { isSample: false });
+    Database.table("resources").update(id, { isSample: false });
+    res.status(200).json({ success: true, unfeatured: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Error removing sample PDF: " + err.message });
+  }
+});
+
 module.exports = router;
