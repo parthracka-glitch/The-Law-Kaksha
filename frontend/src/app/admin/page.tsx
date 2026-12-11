@@ -2119,6 +2119,11 @@ export default function AdminPortalPage() {
                                 <td className="py-3.5 px-4">
                                   <p className="font-mono font-bold text-[#0A192F]">{sub.id}</p>
                                   <p className="text-[11px] text-[#475569] font-medium">{sub.date}</p>
+                                  {(sub as unknown as { is_renewal?: boolean }).is_renewal && (
+                                    <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                      Renewed
+                                    </span>
+                                  )}
                                 </td>
                                 <td className="py-3.5 px-4">
                                   <p className="font-bold text-[#0A192F]">{sub.studentName}</p>
@@ -2135,12 +2140,17 @@ export default function AdminPortalPage() {
                                   <p className="text-[11px] text-[#475569] font-medium">{sub.paymentMode}</p>
                                 </td>
                                 <td className="py-3.5 px-4">
-                                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${isExpiring
+                                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${sub.accessStatus === "Expired"
+                                    ? "bg-rose-50 text-rose-800 border-rose-200"
+                                    : isExpiring
                                     ? "bg-amber-100 text-amber-900 border-amber-300 animate-pulse"
                                     : "bg-[#EFF6FF] text-[#005A9C] border-[#BFDBFE]"
                                     }`}>
                                     {sub.daysRemaining !== undefined ? `${sub.daysRemaining} days left` : "30 days"}
                                   </span>
+                                  {sub.expiryDate && (
+                                    <p className="text-[10px] text-[#475569] mt-0.5">Exp: {sub.expiryDate}</p>
+                                  )}
                                 </td>
                                 <td className="py-3.5 px-4">
                                   <button
@@ -2164,7 +2174,7 @@ export default function AdminPortalPage() {
                                       }`}
                                   >
                                     {sub.accessStatus === "Active" ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                                    <span>{sub.accessStatus === "Active" ? "Active" : "Revoked"}</span>
+                                    <span>{sub.accessStatus}</span>
                                   </button>
                                 </td>
                                 <td className="py-3.5 px-4 text-right">

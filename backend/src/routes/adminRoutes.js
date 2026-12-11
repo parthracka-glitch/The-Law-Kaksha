@@ -703,12 +703,57 @@ router.delete("/admin/students/:id", async (req, res) => {
 // -----------------------------------------------------------------------------
 router.get("/admin/subscriptions", async (req, res) => {
   try {
+    const now = new Date();
+    let rawSubs = Database.table("subscriptions").find();
+    let entitlements = Database.table("entitlements").find();
+
     if (isConnected()) {
-      const subscriptions = await Subscription.find().sort({ createdAt: -1 }).lean();
-      return res.status(200).json({ success: true, source: "mongodb_atlas", subscriptions });
+      const [mongoSubs, mongoEnts] = await Promise.all([
+        Subscription.find().sort({ updatedAt: -1, createdAt: -1 }).lean(),
+        Entitlement.find().sort({ expires_at: -1 }).lean(),
+      ]);
+      rawSubs = mongoSubs;
+      if (mongoEnts.length > 0) entitlements = mongoEnts;
     }
-    const subsTable = Database.table("subscriptions");
-    res.status(200).json({ success: true, source: "local_cache", subscriptions: subsTable.find() });
+
+    const enriched = rawSubs.map((sub) => {
+      const subEmail = String(sub.email || "").toLowerCase().trim();
+      const linkedEnt = subEmail
+        ? entitlements.find((e) => String(e.user_email || "").toLowerCase().trim() === subEmail)
+        : null;
+      const rawExpiry = sub.expires_at || linkedEnt?.expires_at || null;
+      let expiryDate = sub.expiryDate || "";
+      let daysRemaining = sub.daysRemaining;
+      let accessStatus = sub.accessStatus || "Active";
+
+      if (rawExpiry) {
+        const exp = new Date(rawExpiry);
+        if (!Number.isNaN(exp.getTime())) {
+          expiryDate = expiryDate || exp.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+          const diffMs = exp.getTime() - now.getTime();
+          daysRemaining = Math.max(0, Math.ceil(diffMs / 86400000));
+          if (diffMs <= 0 && accessStatus !== "Revoked") {
+            accessStatus = "Expired";
+            daysRemaining = 0;
+          }
+        }
+      }
+
+      return {
+        ...sub,
+        accessStatus,
+        expiryDate,
+        daysRemaining,
+        is_renewal: Boolean(sub.is_renewal),
+        renewal_count: Number(sub.renewal_count || 0),
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      source: isConnected() ? "mongodb_atlas" : "local_cache",
+      subscriptions: enriched,
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: "Error fetching subscriptions." });
   }

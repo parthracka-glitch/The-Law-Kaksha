@@ -27,7 +27,12 @@ const SubscriptionSchema = new mongoose.Schema(
     amount: { type: String, default: "" },
     date: { type: String, default: "" },
     paymentMode: { type: String, default: "UPI / Razorpay" },
-    accessStatus: { type: String, enum: ["Active", "Pending", "Revoked"], default: "Active" },
+    accessStatus: { type: String, enum: ["Active", "Pending", "Revoked", "Expired"], default: "Active" },
+    expires_at: { type: Date },
+    expiryDate: { type: String, default: "" },
+    is_renewal: { type: Boolean, default: false },
+    renewal_count: { type: Number, default: 0 },
+    last_renewed_at: { type: Date },
     unlockedItemIds: [{ type: String }],
   },
   { timestamps: true }

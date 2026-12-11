@@ -312,10 +312,15 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
   });
   order = ordersTable.findById(order.id);
 
-  // 10. Backward-Compatible Subscription Record
+  // 10. Backward-Compatible Subscription Record (update existing for renewal, or create new)
   const subscriptionsTable = Database.table("subscriptions");
+  const formattedDate = now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const formattedExpiry = expiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const existingLocalSub = subscriptionsTable.findOne(
+    (s) => s.email && String(s.email).toLowerCase().trim() === email
+  );
   const subRecord = {
-    id: `LK-SUB-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+    id: existingLocalSub?.id || `LK-SUB-2026-${Math.floor(1000 + Math.random() * 9000)}`,
     title: (order.items || []).map((i) => i.title).join(", ") || primaryCourseId || "Course Access Pass",
     userId: student.id,
     studentName: student.name,
@@ -326,14 +331,22 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
     targetExam: order.target_exam || targetExam,
     amount: `₹${paymentAmount}`,
     price: Number(paymentAmount) || 0,
-    date: new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+    date: formattedDate,
     paymentMode: paymentMethod,
     accessStatus: "Active",
     status: "ACTIVE",
     unlockedItemIds: finalUnlockedItems,
     expires_at: expiresAt.toISOString(),
+    expiryDate: formattedExpiry,
+    is_renewal: isRenewal,
+    renewal_count: renewalCount,
+    last_renewed_at: now.toISOString(),
   };
-  subscriptionsTable.insert(subRecord);
+  if (existingLocalSub) {
+    subscriptionsTable.update(existingLocalSub.id, subRecord);
+  } else {
+    subscriptionsTable.insert(subRecord);
+  }
 
   // 11. Synchronize to MongoDB Atlas (if connected)
   if (isConnected()) {
@@ -406,7 +419,11 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
           expires_at: expiresAt,
           status: "active",
         }),
-        Subscription.create(subRecord),
+        Subscription.findOneAndUpdate(
+          { email: student.email },
+          { $set: { ...subRecord, expires_at: expiresAt, last_renewed_at: now } },
+          { upsert: true, new: true }
+        ),
       ]);
     } catch (mongoErr) {
       console.error("[EntitlementService] MongoDB Atlas sync error:", mongoErr.message);

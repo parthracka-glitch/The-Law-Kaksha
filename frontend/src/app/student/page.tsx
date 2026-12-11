@@ -9,7 +9,7 @@ import {
   Lock, Calendar, User, Menu, X,
   Trophy, Award, Search, CheckSquare,
   Square, HelpCircle, ShieldCheck, ExternalLink,
-  ShoppingBag, Workflow, Printer, Download
+  ShoppingBag, Workflow, Printer, Download, ArrowRight
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -1334,6 +1334,105 @@ export default function StudentDashboardPage() {
       <div className="min-h-screen bg-[#F7F7F5] flex flex-col items-center justify-center p-6 text-center">
         <div className="w-10 h-10 border-3 border-[#AED7E9] border-t-transparent rounded-full animate-spin mb-4" />
         <p className="text-sm font-semibold text-[#221D1D]">Verifying secure student access...</p>
+      </div>
+    );
+  }
+
+  const expiredCourses = studentCourses.filter((c) => Boolean(c.isExpired));
+  const hasAnyActiveCourse = studentCourses.some((c) => Boolean(c.isEnrolled) && !c.isExpired);
+  const isSubscriptionLocked = !isAdminUser && expiredCourses.length > 0 && !hasAnyActiveCourse;
+
+  if (isSubscriptionLocked) {
+    return (
+      <div className="min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-[#EAF4FF] via-[#F5FAFF] to-white flex items-center justify-center p-4 sm:p-6 text-[#102347]">
+        <div className="w-full max-w-lg bg-white rounded-3xl border border-[#D8E7F8] shadow-[0_20px_50px_-14px_rgba(16,35,71,0.12)] p-6 sm:p-8 space-y-6">
+          <div className="text-center space-y-2.5">
+            <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+              <Lock className="w-7 h-7" />
+            </div>
+            <span className="inline-block px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold uppercase tracking-wider">
+              1-Month Access Expired
+            </span>
+            <h1 className="text-xl sm:text-2xl font-bold text-[#102347]">
+              Renew Your Course Access, {studentName}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#4A607D] leading-relaxed">
+              Your 1-month study pass has ended. Renew below to immediately unlock your dashboard, study codices, notes, and revision materials.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {expiredCourses.map((course, idx) => {
+              const expDateRaw = course.expiredAt || course.expiresAt;
+              const expFormatted = expDateRaw
+                ? new Date(expDateRaw).toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })
+                : "Expired";
+
+              return (
+                <div
+                  key={course.id || idx}
+                  className="p-4 rounded-2xl bg-[#F8FBFF] border border-[#DDEBF9] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[#102347] truncate">
+                      {course.title || "CA Foundation / CSEET Course Pass"}
+                    </p>
+                    <p className="text-xs text-rose-600 font-semibold mt-0.5">
+                      Expired on {expFormatted}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleBuyCourse(course.id || activeCourse)}
+                    className="px-4 py-2.5 rounded-xl bg-[#0F2557] hover:bg-[#1A387B] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer shrink-0"
+                  >
+                    <span>Renew Now</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 border-t border-[#E6EFF8] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const token =
+                    localStorage.getItem("lawkaksha_student_token") ||
+                    localStorage.getItem("lawkaksha_token") ||
+                    "";
+                  if (token) {
+                    await fetch(`${API_URL}/api/orders/reconcile-my-access`, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                      },
+                    });
+                  }
+                } catch { }
+                window.location.reload();
+              }}
+              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#005A9C] border border-[#BFDBFE] text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Already Renewed? Refresh Access
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
