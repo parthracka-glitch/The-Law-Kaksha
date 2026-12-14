@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
-  Search,
   RefreshCw,
   Download,
   CheckCircle2,
@@ -12,7 +11,17 @@ import {
   Mail,
   MapPin,
   X,
+  ShoppingBag,
 } from "lucide-react";
+import {
+  AdminBadge,
+  AdminButton,
+  AdminCard,
+  AdminEmptyState,
+  AdminFilter,
+  AdminPageHeader,
+  AdminSearchBar,
+} from "./ui";
 
 interface OrderRecord {
   id: string;
@@ -229,52 +238,46 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
   });
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-6">
       {/* Header & Export Action */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-serif font-bold text-[#221D1D]">
-            Module B1: Subscription Bookings &amp; Orders Management
-          </h2>
-          <p className="text-xs text-[#77716E]">
-            Inspect student personal snapshots, process statutory refunds, and manage access rights.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={fetchOrders}
-            className="p-2.5 rounded-xl border border-[#E7E4E7] bg-white hover:bg-slate-50 text-slate-700 transition-colors"
-            title="Refresh"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-
-          <button
-            onClick={handleExportCSV}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#221D1D] hover:bg-black text-white text-xs font-semibold shadow-sm transition-all"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Subscription Bookings & Orders"
+        subtitle="Inspect student personal snapshots, track 30-day expiry & renewals, process refunds, and manage access rights."
+        actions={
+          <div className="flex items-center gap-2.5">
+            <AdminButton
+              variant="secondary"
+              size="sm"
+              onClick={fetchOrders}
+              leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />}
+            >
+              Refresh
+            </AdminButton>
+            <AdminButton
+              variant="navy"
+              size="sm"
+              onClick={handleExportCSV}
+              leftIcon={<Download className="w-3.5 h-3.5" />}
+            >
+              Export CSV
+            </AdminButton>
+          </div>
+        }
+      />
 
       {/* Filter & Search Bar */}
-      <div className="bg-white p-4 rounded-3xl border border-[#E7E4E7] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-        <div className="relative w-full lg:w-72 shrink-0">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order ref, student, email..."
-            className="w-full pl-10 pr-4 py-2 rounded-2xl border border-[#E7E4E7] text-xs focus:outline-none focus:border-[#AED7E9]"
-          />
-        </div>
+      <AdminCard padding="sm" className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <AdminSearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search order ref, student, email..."
+          className="w-full lg:w-72 shrink-0"
+        />
 
-        <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
-          {[
+        <AdminFilter
+          value={filter}
+          onChange={setFilter}
+          options={[
             { id: "all", label: "All" },
             { id: "active", label: "Active Passes" },
             { id: "expired", label: "Expired" },
@@ -282,47 +285,35 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
             { id: "paid", label: "Paid" },
             { id: "pending", label: "Pending" },
             { id: "refunded", label: "Refunded" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all shrink-0 ${
-                filter === tab.id
-                  ? "bg-[#AED7E9]/40 text-[#221D1D] border border-[#AED7E9]"
-                  : "bg-[#F7F7F5] text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+          ]}
+        />
+      </AdminCard>
 
       {/* Orders Table */}
-      <div className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[720px]">
-            <thead className="bg-[#F7F7F5] text-slate-500 font-bold uppercase tracking-wider border-b border-[#E7E4E7]">
-              <tr>
-                <th className="p-4">Order Ref</th>
-                <th className="p-4">Candidate</th>
-                <th className="p-4">Type</th>
-                <th className="p-4">Amount</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Expiry Date</th>
-                <th className="p-4">Booked On</th>
-                <th className="p-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E7E4E7]">
-              {filtered.length === 0 ? (
+      <AdminCard padding="none" className="overflow-hidden">
+        {filtered.length === 0 ? (
+          <AdminEmptyState
+            icon={<ShoppingBag className="w-6 h-6" />}
+            title="No orders found"
+            description="No bookings or subscriptions match your current search or filter criteria."
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[780px]">
+              <thead className="bg-[var(--lk-admin-bg)] text-[var(--lk-admin-text-secondary)] font-bold uppercase tracking-wider border-b border-[var(--lk-admin-border)]">
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400">
-                    No orders found matching the filter criteria.
-                  </td>
+                  <th className="p-4">Order Ref</th>
+                  <th className="p-4">Candidate</th>
+                  <th className="p-4">Type</th>
+                  <th className="p-4">Amount</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4">Expiry Date</th>
+                  <th className="p-4">Booked On</th>
+                  <th className="p-4 text-right">Actions</th>
                 </tr>
-              ) : (
-                filtered.map((order) => {
+              </thead>
+              <tbody className="divide-y divide-[var(--lk-admin-border)]">
+                {filtered.map((order) => {
                   const name = order.personal_details?.fullName || order.student_name || "Aspirant";
                   const email = order.personal_details?.email || order.user_email || "N/A";
                   const exam = order.personal_details?.targetExam || "CA Foundation";
@@ -340,65 +331,66 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
                     : "—";
 
                   return (
-                    <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-4 font-mono font-bold text-[#221D1D]">
+                    <tr key={order.id} className="hover:bg-[var(--lk-admin-bg)]/60 transition-colors">
+                      <td className="p-4 font-mono font-bold text-[var(--lk-admin-text)]">
                         {order.order_no || order.id}
-                        <p className="text-[10px] font-sans font-normal text-slate-400 mt-0.5">{exam}</p>
+                        <p className="text-[10px] font-sans font-normal text-[var(--lk-admin-text-secondary)] mt-0.5">{exam}</p>
                       </td>
                       <td className="p-4">
-                        <p className="font-semibold text-[#221D1D]">{name}</p>
-                        <p className="text-[11px] text-slate-400">{email}</p>
+                        <p className="font-semibold text-[var(--lk-admin-text)]">{name}</p>
+                        <p className="text-[11px] text-[var(--lk-admin-text-secondary)]">{email}</p>
                       </td>
                       <td className="p-4">
                         {order.is_renewal ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                          <AdminBadge variant="lavender">
                             Renewal{order.renewal_count ? ` #${order.renewal_count}` : ""}
-                          </span>
+                          </AdminBadge>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                          <AdminBadge variant="info">
                             New Booking
-                          </span>
+                          </AdminBadge>
                         )}
                       </td>
-                      <td className="p-4 font-bold text-[#221D1D]">
+                      <td className="p-4 font-bold text-[var(--lk-admin-text)]">
                         ₹{order.total_amount || 0}
                       </td>
                       <td className="p-4">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        <AdminBadge
+                          variant={
                             order.status === "paid" || order.status === "COMPLETED"
-                              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                              ? "success"
                               : order.status === "refunded"
-                              ? "bg-red-50 text-red-800 border border-red-200"
-                              : "bg-amber-50 text-amber-800 border border-amber-200"
-                          }`}
+                              ? "danger"
+                              : "warning"
+                          }
+                          dot
                         >
                           {order.status}
-                        </span>
+                        </AdminBadge>
                       </td>
                       <td className="p-4">
-                        <p className="font-semibold text-[#221D1D]">{expiryStr}</p>
+                        <p className="font-semibold text-[var(--lk-admin-text)]">{expiryStr}</p>
                         {order.expiry_status === "expired" && (
-                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                          <AdminBadge variant="danger" className="mt-1">
                             Expired
-                          </span>
+                          </AdminBadge>
                         )}
                         {order.expiry_status === "expiring_soon" && (
-                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                          <AdminBadge variant="warning" className="mt-1">
                             Expiring ({order.days_remaining}d left)
-                          </span>
+                          </AdminBadge>
                         )}
                         {order.expiry_status === "active" && (
-                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <AdminBadge variant="success" className="mt-1">
                             Active ({order.days_remaining}d left)
-                          </span>
+                          </AdminBadge>
                         )}
                       </td>
-                      <td className="p-4 text-slate-500">{dateStr}</td>
+                      <td className="p-4 text-[var(--lk-admin-text-secondary)]">{dateStr}</td>
                       <td className="p-4 text-right space-x-2">
                         <button
                           onClick={() => setSelectedOrder(order)}
-                          className="px-3 py-1.5 rounded-lg border border-[#E7E4E7] bg-white hover:bg-slate-100 text-[#221D1D] font-semibold text-xs transition-colors"
+                          className="px-3 py-1.5 rounded-xl border border-[var(--lk-admin-border)] bg-white hover:bg-[var(--lk-admin-soft-blue)]/40 text-[var(--lk-admin-text)] font-semibold text-xs transition-colors"
                         >
                           Inspect Snapshot
                         </button>
@@ -406,7 +398,7 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
                         <button
                           onClick={() => handleRecheckPayment(order.id)}
                           disabled={actionLoading}
-                          className="px-2.5 py-1.5 rounded-lg border border-[#AED7E9] bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold text-xs transition-colors"
+                          className="px-2.5 py-1.5 rounded-xl border border-[var(--lk-admin-light-blue)] bg-[var(--lk-admin-soft-blue)] hover:bg-[var(--lk-admin-light-blue)] text-[var(--lk-admin-primary)] font-semibold text-xs transition-colors"
                           title="Verify payment with Razorpay gateway"
                         >
                           Re-check
@@ -416,7 +408,7 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
                           <button
                             onClick={() => handleGrantManual(order.id)}
                             disabled={actionLoading}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs border border-emerald-200 transition-colors"
+                            className="px-2.5 py-1.5 rounded-xl bg-[var(--lk-admin-soft-green)] hover:bg-emerald-100 text-[#157347] font-semibold text-xs border border-[#BDEBD1] transition-colors"
                             title="Grant digital entitlement manually"
                           >
                             Grant Access
@@ -434,12 +426,12 @@ export function AdminOrdersTab({ adminFetch, showToast }: { adminFetch: (url: st
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </AdminCard>
 
       {/* Snapshot Modal */}
       {selectedOrder && (

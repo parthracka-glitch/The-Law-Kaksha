@@ -267,7 +267,8 @@ export function FreeResourceModule() {
 
   // Reset to first slide whenever category changes
   useEffect(() => {
-    setCurrentSlide(0);
+    const t = window.setTimeout(() => setCurrentSlide(0), 0);
+    return () => window.clearTimeout(t);
   }, [selectedCategory, cardsPerView]);
 
   const nextSlide = useCallback(() => {

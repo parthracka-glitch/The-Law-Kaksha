@@ -2101,8 +2101,8 @@ export default function AdminPortalPage() {
                             if (isStudentA && !isStudentB) return -1;
                             if (!isStudentA && isStudentB) return 1;
 
-                            const timeA = new Date((a as any).createdAt || (a as any).updatedAt || a.date || 0).getTime();
-                            const timeB = new Date((b as any).createdAt || (b as any).updatedAt || b.date || 0).getTime();
+                            const timeA = new Date((a as { createdAt?: string; updatedAt?: string }).createdAt || (a as { createdAt?: string; updatedAt?: string }).updatedAt || a.date || 0).getTime();
+                            const timeB = new Date((b as { createdAt?: string; updatedAt?: string }).createdAt || (b as { createdAt?: string; updatedAt?: string }).updatedAt || b.date || 0).getTime();
                             return timeB - timeA;
                           })
                           .map((sub) => {

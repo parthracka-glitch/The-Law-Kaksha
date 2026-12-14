@@ -168,8 +168,6 @@ export const QBANK_MODULES_LIST = [
   { name: "Question Bank Part 2 (Final Volume)", tag: "Final Copy", status: "Live" },
 ];
 
-const FALLBACK_PLANS: SubscriptionPlanItem[] = [];
-
 const planKey = (plan: SubscriptionPlanItem) =>
   `${plan.id || ""} ${plan.slug || ""}`.toLowerCase();
 

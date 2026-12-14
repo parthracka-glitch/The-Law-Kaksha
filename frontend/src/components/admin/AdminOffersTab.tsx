@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { type JsonObject } from "@/lib/api";
+import { AdminBadge, AdminButton, AdminCard, AdminPageHeader } from "./ui";
 
 interface OfferData {
   id: string;
@@ -107,77 +108,68 @@ export function AdminOffersTab({
   };
 
   return (
-    <div className="space-y-6 font-sans">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-serif font-bold text-[#221D1D]">
-            Module B7: Promotional Offers &amp; Campaign Banners
-          </h2>
-          <p className="text-xs text-[#77716E]">
-            Create active discount campaigns linked to coupons, display on /offers and landing page.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Promotional Offers & Campaign Banners"
+        subtitle="Create active discount campaigns linked to coupons, displayed on /offers and the landing page."
+        actions={
+          <AdminButton
+            variant="primary"
+            size="sm"
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
+            onClick={() => {
+              setCurrentOffer({
+                title: "",
+                description: "",
+                coupon_code: "EXEMPTION2026",
+                discount_badge: "20% OFF",
+                valid_from: new Date().toISOString().slice(0, 10),
+                valid_to: new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10),
+                is_active: true,
+              });
+              setModalOpen(true);
+            }}
+          >
+            New Promo Campaign
+          </AdminButton>
+        }
+      />
 
-        <button
-          onClick={() => {
-            setCurrentOffer({
-              title: "",
-              description: "",
-              coupon_code: "EXEMPTION2026",
-              discount_badge: "20% OFF",
-              valid_from: new Date().toISOString().slice(0, 10),
-              valid_to: new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10),
-              is_active: true,
-            });
-            setModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#221D1D] hover:bg-black text-white text-xs font-semibold shadow-sm transition-all"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New Promo Campaign</span>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {offers.map((off) => (
-          <div
+          <AdminCard
             key={off.id}
-            className="bg-white rounded-3xl p-6 border border-[#E7E4E7] shadow-sm flex flex-col justify-between"
+            hoverable
+            className="flex flex-col justify-between"
           >
             <div>
-              <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center justify-between gap-2 mb-3">
                 {off.discount_badge && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    {off.discount_badge}
-                  </span>
+                  <AdminBadge variant="success">{off.discount_badge}</AdminBadge>
                 )}
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                    off.is_active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-500"
-                  }`}
-                >
+                <AdminBadge variant={off.is_active ? "info" : "neutral"} dot>
                   {off.is_active ? "Active" : "Draft"}
-                </span>
+                </AdminBadge>
               </div>
 
-              <h3 className="font-serif font-bold text-base text-[#221D1D] mb-1">
+              <h3 className="font-bold text-base text-[var(--lk-admin-text)] mb-1">
                 {off.title}
               </h3>
 
-              <p className="text-xs text-slate-600 line-clamp-2 mb-4">
+              <p className="text-xs text-[var(--lk-admin-text-secondary)] line-clamp-2 mb-4">
                 {off.description}
               </p>
 
               {off.coupon_code && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#F7F7F5] border border-slate-200 text-xs font-mono font-bold text-[#221D1D] mb-4">
-                  <Tag className="w-3 h-3 text-[#4B8097]" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--lk-admin-soft-blue)] border border-[var(--lk-admin-light-blue)] text-xs font-mono font-bold text-[var(--lk-admin-primary)] mb-4">
+                  <Tag className="w-3 h-3" />
                   <span>{off.coupon_code}</span>
                 </div>
               )}
             </div>
 
-            <div className="pt-4 border-t border-[#E7E4E7] flex items-center justify-between">
-              <span className="text-[11px] text-slate-400">
+            <div className="pt-4 border-t border-[var(--lk-admin-border)] flex items-center justify-between">
+              <span className="text-[11px] text-[var(--lk-admin-text-secondary)]">
                 Until: {off.valid_to || "No expiry"}
               </span>
 
@@ -187,19 +179,19 @@ export function AdminOffersTab({
                     setCurrentOffer(off);
                     setModalOpen(true);
                   }}
-                  className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors"
+                  className="p-1.5 rounded-xl border border-[var(--lk-admin-border)] hover:bg-[var(--lk-admin-soft-blue)]/50 text-[var(--lk-admin-text)] transition-colors"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => handleDelete(off.id)}
-                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition-colors"
+                  className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
-          </div>
+          </AdminCard>
         ))}
       </div>
 

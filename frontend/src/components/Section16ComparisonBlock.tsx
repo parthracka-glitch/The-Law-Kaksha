@@ -8,15 +8,12 @@ import {
   Scale,
   ArrowRight,
   Sparkles,
-  AlertTriangle,
-  BookOpen,
   ChevronRight,
   Layers,
   Eye,
   Zap,
   Check,
   FileCheck2,
-  ListFilter,
 } from "lucide-react";
 
 interface DiagnosticCase {
@@ -326,7 +323,7 @@ export function Section16ComparisonBlock() {
               </div>
               <p className="text-[#1E293B] font-medium leading-relaxed italic line-clamp-2 md:line-clamp-none">
                 <span className="font-bold text-[#005A9C] not-italic mr-1">ICAI Question:</span>
-                "{activeCase.question}"
+                &ldquo;{activeCase.question}&rdquo;
               </p>
             </div>
           </div>

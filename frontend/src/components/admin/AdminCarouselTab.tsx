@@ -346,20 +346,20 @@ export function AdminCarouselTab({
   return (
     <div className="space-y-6 font-sans">
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-3xl bg-white border border-[#E7E4E7] shadow-xs">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-3xl bg-white border border-[#E5EDF6] shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#BFAFE5]/30 text-[#221D1D] border border-[#BFAFE5]/50">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#BFAFE5]/30 text-[#14233F] border border-[#BFAFE5]/50">
               Homepage Showcase
             </span>
             <span className="text-xs text-slate-400 font-mono">
               {slides.length} {slides.length === 1 ? "Slide" : "Slides"}
             </span>
           </div>
-          <h2 className="text-xl font-serif font-bold text-[#221D1D] mt-1">
+          <h2 className="text-xl font-bold text-[#14233F] mt-1">
             Website Carousel Slide Editor
           </h2>
-          <p className="text-xs text-[#77716E] mt-0.5">
+          <p className="text-xs text-[#718096] mt-0.5">
             Configure homepage hero carousel slides, statutory 3D artworks, promotion badges, and CTA destinations.
           </p>
         </div>
@@ -402,7 +402,7 @@ export function AdminCarouselTab({
               });
               setModalOpen(true);
             }}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#221D1D] hover:bg-black text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#14233F] hover:bg-black text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add New Slide</span>
@@ -414,7 +414,7 @@ export function AdminCarouselTab({
       {loading && slides.length === 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white rounded-3xl p-6 border border-[#E7E4E7] animate-pulse space-y-4">
+            <div key={i} className="bg-white rounded-3xl p-6 border border-[#E5EDF6] animate-pulse space-y-4">
               <div className="w-full h-36 bg-slate-100 rounded-2xl" />
               <div className="h-4 bg-slate-100 rounded-md w-3/4" />
               <div className="h-3 bg-slate-100 rounded-md w-full" />
@@ -429,12 +429,12 @@ export function AdminCarouselTab({
           <div
             key={s.id}
             className={`bg-white rounded-3xl p-5 border shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md ${
-              s.is_active ? "border-[#E7E4E7]" : "border-dashed border-slate-300 opacity-80"
+              s.is_active ? "border-[#E5EDF6]" : "border-dashed border-slate-300 opacity-80"
             }`}
           >
             <div>
               {/* Image Preview with Badges */}
-              <div className="relative w-full h-44 rounded-2xl overflow-hidden bg-slate-100 border border-[#E7E4E7] mb-4">
+              <div className="relative w-full h-44 rounded-2xl overflow-hidden bg-slate-100 border border-[#E5EDF6] mb-4">
                 <SlideImage
                   key={s.image || FALLBACK_SLIDE_IMAGE}
                   src={s.image || FALLBACK_SLIDE_IMAGE}
@@ -444,11 +444,11 @@ export function AdminCarouselTab({
 
                 {/* Badge Overlay */}
                 <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-white/95 text-[#221D1D] shadow-xs backdrop-blur-xs border border-white/50">
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-white/95 text-[#14233F] shadow-xs backdrop-blur-xs border border-white/50">
                     Slide #{s.order}
                   </span>
                   {s.badge && (
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-[#BFAFE5] text-[#221D1D] shadow-xs">
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-[#BFAFE5] text-[#14233F] shadow-xs">
                       {s.badge}
                     </span>
                   )}
@@ -481,19 +481,19 @@ export function AdminCarouselTab({
 
               {/* Slide Meta Copy */}
               <div>
-                <h3 className="font-serif font-bold text-base text-[#221D1D] line-clamp-1 mb-1" title={s.title}>
+                <h3 className="font-bold text-base text-[#14233F] line-clamp-1 mb-1" title={s.title}>
                   {s.title}
                 </h3>
-                <p className="text-xs text-[#77716E] line-clamp-2 leading-relaxed mb-4" title={s.subtitle}>
+                <p className="text-xs text-[#718096] line-clamp-2 leading-relaxed mb-4" title={s.subtitle}>
                   {s.subtitle || "No subtitle provided."}
                 </p>
               </div>
             </div>
 
             {/* Bottom Actions and CTA */}
-            <div className="pt-3.5 border-t border-[#E7E4E7] space-y-3">
+            <div className="pt-3.5 border-t border-[#E5EDF6] space-y-3">
               <div className="flex items-center justify-between text-[11px]">
-                <div className="flex items-center gap-1.5 font-semibold text-[#221D1D] bg-[#F7F7F5] px-2.5 py-1 rounded-lg border border-[#E7E4E7] max-w-[200px] truncate">
+                <div className="flex items-center gap-1.5 font-semibold text-[#14233F] bg-[#F3F8FE] px-2.5 py-1 rounded-lg border border-[#E5EDF6] max-w-[200px] truncate">
                   <span className="truncate">{s.cta_label || "Explore"}</span>
                   <ArrowRight className="w-3 h-3 shrink-0 text-slate-500" />
                 </div>
@@ -529,7 +529,7 @@ export function AdminCarouselTab({
       {/* Slide Add/Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full p-4 sm:p-8 shadow-2xl border border-[#E7E4E7] space-y-5 relative max-h-[92vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full p-4 sm:p-8 shadow-2xl border border-[#E5EDF6] space-y-5 relative max-h-[92vh] overflow-y-auto">
             <button
               onClick={() => setModalOpen(false)}
               className="absolute right-4 sm:right-6 top-4 sm:top-6 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
@@ -539,14 +539,14 @@ export function AdminCarouselTab({
 
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[#BFAFE5]/40 text-[#221D1D]">
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[#BFAFE5]/40 text-[#14233F]">
                   {currentSlide.id ? "Edit Slide" : "New Slide"}
                 </span>
               </div>
-              <h3 className="text-lg font-serif font-bold text-[#221D1D]">
+              <h3 className="text-lg font-bold text-[#14233F]">
                 {currentSlide.id ? "Configure Carousel Slide" : "Add Website Hero Slide"}
               </h3>
-              <p className="text-xs text-[#77716E]">
+              <p className="text-xs text-[#718096]">
                 Customize high-impact headline text, select 3D statutory artwork, and specify the CTA button.
               </p>
             </div>
@@ -561,7 +561,7 @@ export function AdminCarouselTab({
                   value={currentSlide.title || ""}
                   onChange={(e) => setCurrentSlide({ ...currentSlide, title: e.target.value })}
                   placeholder="e.g. Master CA Foundation Business Laws"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#221D1D] bg-[#F7F7F5] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#14233F] bg-[#F3F8FE] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition"
                 />
               </div>
 
@@ -573,7 +573,7 @@ export function AdminCarouselTab({
                   value={currentSlide.subtitle || ""}
                   onChange={(e) => setCurrentSlide({ ...currentSlide, subtitle: e.target.value })}
                   placeholder="Complete codified syllabus notes, high-yield visual flowcharts..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#221D1D] bg-[#F7F7F5] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#14233F] bg-[#F3F8FE] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition leading-relaxed"
                 />
               </div>
 
@@ -694,7 +694,7 @@ export function AdminCarouselTab({
                             />
                           </div>
                           <span className={`text-[10px] font-semibold text-center line-clamp-1 ${
-                            isSelected ? "text-[#005A9C] font-bold" : "text-[#221D1D]"
+                            isSelected ? "text-[#005A9C] font-bold" : "text-[#14233F]"
                           }`}>
                             {preset.label}
                           </span>
@@ -714,7 +714,7 @@ export function AdminCarouselTab({
                     value={currentSlide.image || ""}
                     onChange={(e) => setCurrentSlide({ ...currentSlide, image: e.target.value })}
                     placeholder="Custom image path or URL (e.g. /images/hero_ca_foundation.jpg or https://...)"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#221D1D] bg-[#F7F7F5] focus:bg-white focus:outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 transition font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#14233F] bg-[#F3F8FE] focus:bg-white focus:outline-none focus:border-[#005A9C] focus:ring-2 focus:ring-[#005A9C]/20 transition font-mono"
                   />
                 </div>
               </div>
@@ -728,7 +728,7 @@ export function AdminCarouselTab({
                     value={currentSlide.badge || ""}
                     onChange={(e) => setCurrentSlide({ ...currentSlide, badge: e.target.value })}
                     placeholder="e.g. MOST POPULAR • PAPER 2"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#221D1D] bg-[#F7F7F5] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#14233F] bg-[#F3F8FE] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition"
                   />
                 </div>
                 <div>
@@ -738,7 +738,7 @@ export function AdminCarouselTab({
                     min={1}
                     value={currentSlide.order || 1}
                     onChange={(e) => setCurrentSlide({ ...currentSlide, order: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#221D1D] bg-[#F7F7F5] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#14233F] bg-[#F3F8FE] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition font-mono"
                   />
                 </div>
               </div>
@@ -752,7 +752,7 @@ export function AdminCarouselTab({
                     value={currentSlide.cta_label || ""}
                     onChange={(e) => setCurrentSlide({ ...currentSlide, cta_label: e.target.value })}
                     placeholder="e.g. Explore CA Foundation Pass"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#221D1D] bg-[#F7F7F5] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#14233F] bg-[#F3F8FE] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition"
                   />
                 </div>
                 <div>
@@ -762,7 +762,7 @@ export function AdminCarouselTab({
                     value={currentSlide.cta_link || ""}
                     onChange={(e) => setCurrentSlide({ ...currentSlide, cta_link: e.target.value })}
                     placeholder="e.g. /courses or /subscriptions"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#221D1D] bg-[#F7F7F5] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-[#14233F] bg-[#F3F8FE] focus:bg-white focus:outline-none focus:border-[#BFAFE5] focus:ring-2 focus:ring-[#BFAFE5]/20 transition font-mono"
                   />
                 </div>
               </div>
@@ -774,7 +774,7 @@ export function AdminCarouselTab({
                   id="slide-active-checkbox"
                   checked={currentSlide.is_active ?? true}
                   onChange={(e) => setCurrentSlide({ ...currentSlide, is_active: e.target.checked })}
-                  className="w-4 h-4 rounded text-[#221D1D] focus:ring-[#BFAFE5] border-slate-300 cursor-pointer"
+                  className="w-4 h-4 rounded text-[#14233F] focus:ring-[#BFAFE5] border-slate-300 cursor-pointer"
                 />
                 <label htmlFor="slide-active-checkbox" className="text-xs font-semibold text-slate-700 cursor-pointer select-none">
                   Make slide active and visible on live website carousel
@@ -792,7 +792,7 @@ export function AdminCarouselTab({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#221D1D] hover:bg-black text-white font-semibold shadow-xs cursor-pointer transition"
+                  className="px-5 py-2.5 rounded-xl bg-[#14233F] hover:bg-black text-white font-semibold shadow-xs cursor-pointer transition"
                 >
                   Save Slide
                 </button>

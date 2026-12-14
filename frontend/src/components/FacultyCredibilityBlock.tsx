@@ -1,5 +1,5 @@
 import React from "react";
-import { Award, BookOpen, CheckCircle2, ShieldCheck, Scale, Sparkles, GraduationCap } from "lucide-react";
+import { Award, CheckCircle2, ShieldCheck, Scale, Sparkles, GraduationCap } from "lucide-react";
 
 export function FacultyCredibilityBlock() {
   return (

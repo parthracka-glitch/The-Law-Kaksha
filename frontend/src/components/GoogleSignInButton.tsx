@@ -127,11 +127,12 @@ export function GoogleSignInButton({
           }),
         });
 
-        if (res && (res.code === "DEVICE_CONFLICT" || (res.data as any)?.conflict)) {
+        const conflictPayload = res.data as { conflict?: boolean; activeDeviceName?: string } | undefined;
+        if (res && (res.code === "DEVICE_CONFLICT" || conflictPayload?.conflict)) {
           setConflictData({
             credential: credentialStr,
             activeDeviceName:
-              (res.data as any)?.activeDeviceName || "Another Registered Workstation",
+              conflictPayload?.activeDeviceName || "Another Registered Workstation",
           });
           setErrorMsg("");
           setLoading(false);
@@ -176,19 +177,20 @@ export function GoogleSignInButton({
           else router.push("/admin");
         } else {
           localStorage.removeItem("lawkaksha_admin_session");
+          const userRecord = user as Record<string, unknown>;
           const hasPurchased = Boolean(
             innerData?.hasPurchasedCourse ??
             respData?.hasPurchasedCourse ??
-            (user as Record<string, unknown>)?.hasPurchasedCourse ??
-            (Array.isArray((user as any)?.enrolled_books) && (user as any).enrolled_books.length > 0)
+            userRecord?.hasPurchasedCourse ??
+            (Array.isArray(userRecord?.enrolled_books) && userRecord.enrolled_books.length > 0)
           );
-          const studentObj = {
+          const studentObj: Record<string, unknown> = {
             ...user,
             hasPurchasedCourse: hasPurchased,
           };
 
-          const rawUnlocked = (studentObj as any).unlockedItemIds;
-          const enrolledList = (studentObj as any).enrolled_books;
+          const rawUnlocked = studentObj.unlockedItemIds;
+          const enrolledList = studentObj.enrolled_books;
           const unlockedItems: string[] = [];
           if (Array.isArray(rawUnlocked)) unlockedItems.push(...rawUnlocked);
           if (Array.isArray(enrolledList)) {
@@ -207,7 +209,7 @@ export function GoogleSignInButton({
             unlockedItems.push("course-ca-foundation", "course-ca-foundation-sub", "ca-foundation", "ca-foundation-paper-2", "ca-foundation-business-laws", "prod-vol1", "book-vol-1");
           }
           const finalUnlocked = Array.from(new Set(unlockedItems));
-          (studentObj as any).unlockedItemIds = finalUnlocked;
+          studentObj.unlockedItemIds = finalUnlocked;
 
           localStorage.setItem("lawkaksha_student_session", JSON.stringify(studentObj));
           localStorage.setItem("lawkaksha_active_student", JSON.stringify(studentObj));

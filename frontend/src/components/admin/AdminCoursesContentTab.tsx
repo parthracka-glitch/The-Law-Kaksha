@@ -1629,12 +1629,12 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 </div>
 
                 {/* Price & accessDays Editor Form */}
-                <div className="pt-3 border-t border-[#E7E4E7] flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="pt-3 border-t border-[#E5EDF6] flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-1.5">
                       <span className="font-semibold text-slate-700">Price:</span>
                       <div className="relative flex items-center">
-                        <span className="absolute left-2.5 text-[#77716E]">₹</span>
+                        <span className="absolute left-2.5 text-[#718096]">₹</span>
                         <input
                           type="number"
                           value={edit.price}
@@ -1644,7 +1644,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                               [course.id]: { ...edit, price: Number(e.target.value) },
                             })
                           }
-                          className="w-20 pl-6 pr-2 py-1 rounded-xl border border-slate-200 text-xs font-bold text-[#221D1D] focus:outline-none focus:border-[#AED7E9]"
+                          className="w-20 pl-6 pr-2 py-1 rounded-xl border border-slate-200 text-xs font-bold text-[#14233F] focus:outline-none focus:border-[#AED7E9]"
                         />
                       </div>
                     </div>
@@ -1652,7 +1652,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                     <div className="flex items-center gap-1.5">
                       <span className="font-semibold text-slate-700">MRP:</span>
                       <div className="relative flex items-center">
-                        <span className="absolute left-2.5 text-[#77716E]">₹</span>
+                        <span className="absolute left-2.5 text-[#718096]">₹</span>
                         <input
                           type="number"
                           value={edit.mrp}
@@ -1680,7 +1680,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                               [course.id]: { ...edit, accessDays: Number(e.target.value) },
                             })
                           }
-                          className="w-16 px-2 py-1 rounded-xl border border-slate-200 text-xs font-bold text-[#221D1D] focus:outline-none focus:border-[#AED7E9]"
+                          className="w-16 px-2 py-1 rounded-xl border border-slate-200 text-xs font-bold text-[#14233F] focus:outline-none focus:border-[#AED7E9]"
                         />
                         <span className="text-slate-500 text-[11px]">days</span>
                       </div>
@@ -1692,7 +1692,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                       type="button"
                       disabled={edit.saving}
                       onClick={() => handleSaveCoursePricing(course.id, false)}
-                      className="px-3 py-1.5 rounded-xl bg-[#221D1D] hover:bg-black text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-xl bg-[#14233F] hover:bg-black text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                       title="Save price change to live website"
                     >
                       {edit.saving ? (
@@ -1759,7 +1759,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                       onClick={() => setSelectedCourseId(course.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                         selectedCourseId === course.id
-                          ? "bg-[#AED7E9] text-[#221D1D] font-bold"
+                          ? "bg-[#AED7E9] text-[#14233F] font-bold"
                           : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                       }`}
                     >
@@ -1783,7 +1783,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
               <Layers className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-serif font-bold text-base text-[#0A192F]">
+              <h3 className="font-bold text-base text-[#0A192F]">
                 Curriculum Navigator &amp; Study Materials
               </h3>
               <p className="text-xs text-[#64748B]">
@@ -2058,7 +2058,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
               <div className="w-7 h-7 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#005A9C]">
                 <FileText className="w-4 h-4" />
               </div>
-              <h3 className="font-serif font-bold text-sm sm:text-base text-[#0A192F]">
+              <h3 className="font-bold text-sm sm:text-base text-[#0A192F]">
                 Content Items in Unit: <span className="text-[#005A9C]">{selectedUnit?.title || "None Selected"}</span>
               </h3>
             </div>
@@ -2117,12 +2117,12 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
 
         {/* Content Items List */}
         {contentLoading ? (
-          <div className="p-8 text-center text-xs text-[#77716E] bg-white rounded-3xl border border-[#E7E4E7]">
+          <div className="p-8 text-center text-xs text-[#718096] bg-white rounded-3xl border border-[#E5EDF6]">
             <RefreshCw className="w-5 h-5 animate-spin mx-auto text-[#005A9C] mb-2" />
             Loading unit content...
           </div>
         ) : contentItems.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#77716E] bg-white rounded-3xl border border-[#E7E4E7] space-y-2">
+          <div className="p-8 text-center text-xs text-[#718096] bg-white rounded-3xl border border-[#E5EDF6] space-y-2">
             <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
             {selectedUnitId ? (
               <>
@@ -2185,7 +2185,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                     </div>
 
                     <div>
-                      <h4 className="font-serif font-bold text-xs text-[#0A192F] leading-snug">
+                      <h4 className="font-bold text-xs text-[#0A192F] leading-snug">
                         {item.title}
                       </h4>
                       {item.fileName && (
@@ -2287,12 +2287,12 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
 
       {/* 4. CREATE NEW COURSE MODAL */}
       {courseModalOpen && isMounted && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[99999] bg-[#221D1D]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-[#E7E4E7] space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E7E4E7]">
-              <h3 className="font-serif font-bold text-sm text-[#221D1D]">Create New Course</h3>
-              <button onClick={() => setCourseModalOpen(false)} className="p-1 rounded-xl hover:bg-[#F7F7F5]">
-                <X className="w-4 h-4 text-[#77716E]" />
+        <div className="fixed inset-0 z-[99999] bg-[#14233F]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-[#E5EDF6] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E5EDF6]">
+              <h3 className="font-bold text-sm text-[#14233F]">Create New Course</h3>
+              <button onClick={() => setCourseModalOpen(false)} className="p-1 rounded-xl hover:bg-[#F3F8FE]">
+                <X className="w-4 h-4 text-[#718096]" />
               </button>
             </div>
             <form onSubmit={handleCreateCourse} className="space-y-4 text-xs">
@@ -2383,13 +2383,13 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 <button
                   type="button"
                   onClick={() => setCourseModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E7E4E7] text-slate-600 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#E5EDF6] text-slate-600 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#221D1D] text-white font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#14233F] text-white font-semibold cursor-pointer"
                 >
                   Create Course
                 </button>
@@ -2402,11 +2402,11 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
 
       {/* EDIT COURSE MODAL */}
       {editCourseModalOpen && editingCourseData && isMounted && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[99999] bg-[#221D1D]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-[#E7E4E7] space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E7E4E7]">
+        <div className="fixed inset-0 z-[99999] bg-[#14233F]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-[#E5EDF6] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E5EDF6]">
               <div>
-                <h3 className="font-serif font-bold text-base text-[#221D1D]">
+                <h3 className="font-bold text-base text-[#14233F]">
                   Edit Course Details
                 </h3>
                 <p className="text-[11px] text-slate-500 font-mono mt-0.5">
@@ -2419,9 +2419,9 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                   setEditCourseModalOpen(false);
                   setEditingCourseData(null);
                 }}
-                className="p-1 rounded-xl hover:bg-[#F7F7F5] cursor-pointer"
+                className="p-1 rounded-xl hover:bg-[#F3F8FE] cursor-pointer"
               >
-                <X className="w-4 h-4 text-[#77716E]" />
+                <X className="w-4 h-4 text-[#718096]" />
               </button>
             </div>
 
@@ -2499,7 +2499,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                     min={0}
                     value={editCourseForm.price}
                     onChange={(e) => setEditCourseForm({ ...editCourseForm, price: Number(e.target.value) })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-bold text-[#221D1D] focus:outline-none focus:border-[#AED7E9]"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-bold text-[#14233F] focus:outline-none focus:border-[#AED7E9]"
                   />
                 </div>
                 <div>
@@ -2538,7 +2538,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 </p>
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-[#E7E4E7]">
+              <div className="flex items-center justify-between pt-3 border-t border-[#E5EDF6]">
                 <button
                   type="button"
                   onClick={() => handleDeleteCourse(editingCourseData)}
@@ -2555,7 +2555,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                       setEditCourseModalOpen(false);
                       setEditingCourseData(null);
                     }}
-                    className="px-4 py-2 rounded-xl border border-[#E7E4E7] text-slate-600 font-semibold cursor-pointer hover:bg-slate-50 transition-colors"
+                    className="px-4 py-2 rounded-xl border border-[#E5EDF6] text-slate-600 font-semibold cursor-pointer hover:bg-slate-50 transition-colors"
                   >
                     Cancel
                   </button>
@@ -2581,12 +2581,12 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
 
       {/* 5. CREATE NEW ACT MODAL */}
       {actModalOpen && isMounted && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[99999] bg-[#221D1D]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#E7E4E7] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E7E4E7]">
-              <h3 className="font-serif font-bold text-sm text-[#221D1D]">Create New Act</h3>
-              <button onClick={() => setActModalOpen(false)} className="p-1 rounded-xl hover:bg-[#F7F7F5]">
-                <X className="w-4 h-4 text-[#77716E]" />
+        <div className="fixed inset-0 z-[99999] bg-[#14233F]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#E5EDF6] space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E5EDF6]">
+              <h3 className="font-bold text-sm text-[#14233F]">Create New Act</h3>
+              <button onClick={() => setActModalOpen(false)} className="p-1 rounded-xl hover:bg-[#F3F8FE]">
+                <X className="w-4 h-4 text-[#718096]" />
               </button>
             </div>
             <form onSubmit={handleCreateAct} className="space-y-4 text-xs">
@@ -2631,13 +2631,13 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 <button
                   type="button"
                   onClick={() => setActModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E7E4E7] text-slate-600 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#E5EDF6] text-slate-600 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#221D1D] text-white font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#14233F] text-white font-semibold cursor-pointer"
                 >
                   Create Act
                 </button>
@@ -2650,12 +2650,12 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
 
       {/* 6. CREATE NEW UNIT MODAL */}
       {unitModalOpen && isMounted && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[99999] bg-[#221D1D]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#E7E4E7] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E7E4E7]">
-              <h3 className="font-serif font-bold text-sm text-[#221D1D]">Create New Unit</h3>
-              <button onClick={() => setUnitModalOpen(false)} className="p-1 rounded-xl hover:bg-[#F7F7F5]">
-                <X className="w-4 h-4 text-[#77716E]" />
+        <div className="fixed inset-0 z-[99999] bg-[#14233F]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#E5EDF6] space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E5EDF6]">
+              <h3 className="font-bold text-sm text-[#14233F]">Create New Unit</h3>
+              <button onClick={() => setUnitModalOpen(false)} className="p-1 rounded-xl hover:bg-[#F3F8FE]">
+                <X className="w-4 h-4 text-[#718096]" />
               </button>
             </div>
             <form onSubmit={handleCreateUnit} className="space-y-4 text-xs">
@@ -2684,13 +2684,13 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 <button
                   type="button"
                   onClick={() => setUnitModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E7E4E7] text-slate-600 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#E5EDF6] text-slate-600 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#221D1D] text-white font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#14233F] text-white font-semibold cursor-pointer"
                 >
                   Create Unit
                 </button>
@@ -2703,20 +2703,20 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
 
       {/* 7. BULK ADD UNITS MODAL */}
       {bulkUnitsModalOpen && isMounted && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[99999] bg-[#221D1D]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-[#E7E4E7] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E7E4E7]">
+        <div className="fixed inset-0 z-[99999] bg-[#14233F]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-[#E5EDF6] space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E5EDF6]">
               <div>
-                <h3 className="font-serif font-bold text-sm text-[#221D1D]">Bulk Add Units</h3>
-                <p className="text-[11px] text-[#77716E] mt-0.5">
+                <h3 className="font-bold text-sm text-[#14233F]">Bulk Add Units</h3>
+                <p className="text-[11px] text-[#718096] mt-0.5">
                   Paste one unit title per line into {selectedAct?.title || "the selected Act"}.
                 </p>
               </div>
               <button
                 onClick={() => setBulkUnitsModalOpen(false)}
-                className="p-1 rounded-xl hover:bg-[#F7F7F5] cursor-pointer"
+                className="p-1 rounded-xl hover:bg-[#F3F8FE] cursor-pointer"
               >
-                <X className="w-4 h-4 text-[#77716E]" />
+                <X className="w-4 h-4 text-[#718096]" />
               </button>
             </div>
             <form onSubmit={handleBulkCreateUnits} className="space-y-4 text-xs">
@@ -2738,14 +2738,14 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 <button
                   type="button"
                   onClick={() => setBulkUnitsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E7E4E7] text-slate-600 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#E5EDF6] text-slate-600 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={bulkUnitsSaving || !bulkUnitsText.trim()}
-                  className="px-4 py-2 rounded-xl bg-[#221D1D] text-white font-semibold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-[#14233F] text-white font-semibold cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {bulkUnitsSaving ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -2763,17 +2763,17 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
 
       {/* 5. ADD / EDIT CONTENT ITEM MODAL */}
       {contentModal.open && isMounted && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[99999] bg-[#221D1D]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-[#E7E4E7] space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E7E4E7]">
-              <h3 className="font-serif font-bold text-sm text-[#221D1D]">
+        <div className="fixed inset-0 z-[99999] bg-[#14233F]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-[#E5EDF6] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E5EDF6]">
+              <h3 className="font-bold text-sm text-[#14233F]">
                 {contentModal.mode === "add" ? "Upload & Add Content Item" : "Edit Content Item"}
               </h3>
               <button
                 onClick={() => setContentModal({ open: false, mode: "add", data: {} })}
-                className="p-1.5 rounded-xl hover:bg-[#F7F7F5] cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-[#F3F8FE] cursor-pointer"
               >
-                <X className="w-4 h-4 text-[#77716E]" />
+                <X className="w-4 h-4 text-[#718096]" />
               </button>
             </div>
 
@@ -2834,7 +2834,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
               </div>
 
               {/* Upload PDF Section */}
-              <div className="p-3 bg-[#F7F7F5] rounded-2xl border border-[#E7E4E7] space-y-2">
+              <div className="p-3 bg-[#F3F8FE] rounded-2xl border border-[#E5EDF6] space-y-2">
                 <label className="block font-semibold text-slate-700">PDF File Asset</label>
                 <input
                   type="file"
@@ -2848,7 +2848,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                     type="button"
                     disabled={isUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-[#E7E4E7] hover:bg-slate-50 font-semibold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-xl bg-white border border-[#E5EDF6] hover:bg-slate-50 font-semibold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <UploadCloud className="w-4 h-4 text-[#4B8097]" />
                     <span>{isUploading ? "Uploading..." : "Upload PDF"}</span>
@@ -2862,7 +2862,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
               </div>
 
               {/* Free Sample & Sample Page Range Selector */}
-              <div className="p-3 bg-[#F7F7F5] rounded-2xl border border-[#E7E4E7] space-y-3">
+              <div className="p-3 bg-[#F3F8FE] rounded-2xl border border-[#E5EDF6] space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-semibold text-slate-800 block">Free Sample Preview</span>
@@ -2902,7 +2902,7 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
               </div>
 
               {/* Publish Toggle */}
-              <div className="flex items-center justify-between p-3 rounded-2xl border border-[#E7E4E7] bg-white">
+              <div className="flex items-center justify-between p-3 rounded-2xl border border-[#E5EDF6] bg-white">
                 <div>
                   <span className="font-semibold text-slate-800 block">Published</span>
                   <span className="text-[11px] text-slate-500">Visible to enrolled students immediately</span>
@@ -2940,13 +2940,13 @@ export function AdminCoursesContentTab({ adminFetch, showToast, onPreviewPdf, au
                 <button
                   type="button"
                   onClick={() => setContentModal({ open: false, mode: "add", data: {} })}
-                  className="px-4 py-2 rounded-xl border border-[#E7E4E7] text-slate-600 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#E5EDF6] text-slate-600 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#221D1D] hover:bg-black text-white font-semibold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#14233F] hover:bg-black text-white font-semibold cursor-pointer"
                 >
                   {contentModal.mode === "add" ? "Create Item" : "Save Changes"}
                 </button>

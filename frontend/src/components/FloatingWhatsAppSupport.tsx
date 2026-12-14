@@ -8,11 +8,14 @@ export function FloatingWhatsAppSupport() {
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
-    const dismissed = localStorage.getItem("lawkaksha_wa_dismissed");
-    if (dismissed === "true") {
-      setIsDismissed(true);
-    }
+    const t = window.setTimeout(() => {
+      setIsClient(true);
+      const dismissed = localStorage.getItem("lawkaksha_wa_dismissed");
+      if (dismissed === "true") {
+        setIsDismissed(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
   }, []);
 
   if (!isClient) return null;

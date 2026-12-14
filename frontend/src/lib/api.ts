@@ -271,7 +271,12 @@ export async function apiRequest<T = JsonObject>(
           const reasonMsg =
             (payload.message as string) ||
             "Your session ended because you logged in from another device.";
-          window.location.href = `/login?revoked=true&reason=${encodeURIComponent(reasonMsg)}`;
+          window.location.assign(
+            new URL(
+              `/login?revoked=true&reason=${encodeURIComponent(reasonMsg)}`,
+              window.location.origin
+            ).toString()
+          );
         }
       }
       return {

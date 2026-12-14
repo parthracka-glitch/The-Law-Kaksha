@@ -205,13 +205,13 @@ function LoginContent() {
             respData?.hasPurchasedCourse ??
             (user as Record<string, unknown>)?.hasPurchasedCourse
           );
-          const studentObj = {
+          const studentObj: Record<string, unknown> = {
             ...user,
             hasPurchasedCourse: hasPurchased,
           };
 
-          const rawUnlocked = (studentObj as any).unlockedItemIds;
-          const enrolledList = (studentObj as any).enrolled_books;
+          const rawUnlocked = studentObj.unlockedItemIds;
+          const enrolledList = studentObj.enrolled_books;
           const unlockedItems: string[] = [];
           if (Array.isArray(rawUnlocked)) unlockedItems.push(...rawUnlocked);
           if (Array.isArray(enrolledList)) {
@@ -230,7 +230,7 @@ function LoginContent() {
             unlockedItems.push("course-ca-foundation", "course-ca-foundation-sub", "ca-foundation", "ca-foundation-paper-2", "ca-foundation-business-laws", "prod-vol1", "book-vol-1");
           }
           const finalUnlocked = Array.from(new Set(unlockedItems));
-          (studentObj as any).unlockedItemIds = finalUnlocked;
+          studentObj.unlockedItemIds = finalUnlocked;
 
           localStorage.setItem("lawkaksha_student_session", JSON.stringify(studentObj));
           localStorage.setItem("lawkaksha_active_student", JSON.stringify(studentObj));

@@ -206,6 +206,7 @@ export function AdminTopbar({
 
         {/* Admin Avatar */}
         {adminAvatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={adminAvatarUrl}
             alt={adminName}

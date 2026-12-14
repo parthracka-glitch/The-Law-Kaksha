@@ -10,7 +10,6 @@ import {
   Sparkles,
   ArrowRight,
   Radio,
-  EyeOff,
   Flame,
   Clock,
   BookOpen,

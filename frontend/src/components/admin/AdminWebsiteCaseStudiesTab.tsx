@@ -324,7 +324,7 @@ export function AdminWebsiteCaseStudiesTab({
             <Scale className="w-3.5 h-3.5" />
             <span>Public Website Directory Manager</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#0A192F]">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0A192F]">
             Main Website Case Studies
           </h2>
           <p className="text-xs text-[#64748B] mt-1 max-w-2xl leading-relaxed">

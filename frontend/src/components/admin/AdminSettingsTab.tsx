@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Save,
 } from "lucide-react";
+import { AdminCard, AdminPageHeader } from "./ui";
 
 interface SiteSettingsData {
   site_title?: string;
@@ -101,21 +102,17 @@ export function AdminSettingsTab({
   };
 
   return (
-    <div className="space-y-6 font-sans max-w-4xl">
-      <div>
-        <h2 className="text-lg font-serif font-bold text-[#221D1D]">
-          Module B11: Platform Configuration &amp; Statutory Settings
-        </h2>
-        <p className="text-xs text-[#77716E]">
-          Update support channels, canonical domain, watermark text, announcement ribbons, and compliance disclaimers.
-        </p>
-      </div>
+    <div className="space-y-6 max-w-4xl">
+      <AdminPageHeader
+        title="Platform Configuration & Statutory Settings"
+        subtitle="Update support channels, canonical domain, watermark text, announcement ribbons, and compliance disclaimers."
+      />
 
       <form onSubmit={handleSave} className="space-y-6 text-xs">
         {/* Contact Info Card */}
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E7E4E7] shadow-sm space-y-4">
-          <h3 className="font-serif font-bold text-base text-[#221D1D] flex items-center gap-2">
-            <Mail className="w-4 h-4 text-[#4B8097]" />
+        <AdminCard className="space-y-4">
+          <h3 className="font-bold text-base text-[var(--lk-admin-text)] flex items-center gap-2">
+            <Mail className="w-4 h-4 text-[var(--lk-admin-primary)]" />
             Site Details &amp; Support Channels
           </h3>
 
@@ -187,13 +184,13 @@ export function AdminSettingsTab({
               />
             </div>
           </div>
-        </div>
+        </AdminCard>
 
         {/* Announcement Card */}
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E7E4E7] shadow-sm space-y-4">
+        <AdminCard className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif font-bold text-base text-[#221D1D] flex items-center gap-2">
-              <Megaphone className="w-4 h-4 text-[#4B8097]" />
+            <h3 className="font-bold text-base text-[var(--lk-admin-text)] flex items-center gap-2">
+              <Megaphone className="w-4 h-4 text-[var(--lk-admin-primary)]" />
               Announcement Ribbon (Top Bar)
             </h3>
 
@@ -253,12 +250,12 @@ export function AdminSettingsTab({
               />
             </div>
           </div>
-        </div>
+        </AdminCard>
 
         {/* Social Links */}
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E7E4E7] shadow-sm space-y-4">
-          <h3 className="font-serif font-bold text-base text-[#221D1D] flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#4B8097]" />
+        <AdminCard className="space-y-4">
+          <h3 className="font-bold text-base text-[var(--lk-admin-text)] flex items-center gap-2">
+            <Globe className="w-4 h-4 text-[var(--lk-admin-primary)]" />
             Official Social Communities
           </h3>
 
@@ -293,26 +290,26 @@ export function AdminSettingsTab({
               />
             </div>
           </div>
-        </div>
+        </AdminCard>
 
         {/* Footer legal disclaimer */}
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E7E4E7] shadow-sm space-y-4">
-          <h3 className="font-serif font-bold text-base text-[#221D1D]">
+        <AdminCard className="space-y-4">
+          <h3 className="font-bold text-base text-[var(--lk-admin-text)]">
             Statutory Legal Footer &amp; Disclaimers
           </h3>
           <textarea
             rows={3}
             value={settings.footer_text || ""}
             onChange={(e) => setSettings({ ...settings, footer_text: e.target.value })}
-            className="w-full p-3 rounded-2xl border border-slate-200 text-xs focus:outline-none focus:border-[#AED7E9]"
+            className="w-full p-3 rounded-2xl border border-[var(--lk-admin-border)] text-xs focus:outline-none focus:border-[var(--lk-admin-primary)]"
           />
-        </div>
+        </AdminCard>
 
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-3 rounded-xl bg-[#221D1D] hover:bg-black text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition-all disabled:opacity-50"
+            className="px-6 py-3 rounded-xl bg-[var(--lk-admin-primary)] hover:bg-[var(--lk-admin-primary-hover)] text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition-all disabled:opacity-50"
           >
             {saving ? (
               <>

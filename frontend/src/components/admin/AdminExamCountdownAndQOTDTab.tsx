@@ -547,34 +547,34 @@ export function AdminExamCountdownAndQOTDTab({
   return (
     <div className="space-y-6">
       {/* Top Banner / Navigation */}
-      <div className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-3xl border border-[#E5EDF6] shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#AED7E9]/40 border border-[#AED7E9] text-[#221D1D] text-xs font-bold mb-2">
-            <Clock className="w-3.5 h-3.5 text-[#221D1D]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#AED7E9]/40 border border-[#AED7E9] text-[#14233F] text-xs font-bold mb-2">
+            <Clock className="w-3.5 h-3.5 text-[#14233F]" />
             <span>Website Section Editor</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#221D1D]">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#14233F]">
             Exam Countdown &amp; Daily Practice Drill
           </h2>
-          <p className="text-xs text-[#77716E]">
+          <p className="text-xs text-[#718096]">
             Directly customize the live Target Exam countdown timers (Left Card) and Daily High-Yield Case Challenge MCQs (Right Card) on your homepage.
           </p>
         </div>
 
         {/* Section Tabs */}
-        <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-[#F7F7F5] border border-[#E7E4E7] shrink-0 self-start md:self-auto">
+        <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-[#F3F8FE] border border-[#E5EDF6] shrink-0 self-start md:self-auto">
           <button
             type="button"
             onClick={() => setActiveSection("exams")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeSection === "exams"
-                ? "bg-white text-[#221D1D] shadow-xs border border-[#E7E4E7]"
-                : "text-[#77716E] hover:text-[#221D1D]"
+                ? "bg-white text-[#14233F] shadow-xs border border-[#E5EDF6]"
+                : "text-[#718096] hover:text-[#14233F]"
             }`}
           >
             <Flame className="w-3.5 h-3.5 text-[#C35F3B]" />
             <span>1. Target Exams &amp; Timers</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#F7F7F5] text-[#221D1D] border border-[#E7E4E7]">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#F3F8FE] text-[#14233F] border border-[#E5EDF6]">
               {exams.length}
             </span>
           </button>
@@ -583,13 +583,13 @@ export function AdminExamCountdownAndQOTDTab({
             onClick={() => setActiveSection("mcq")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeSection === "mcq"
-                ? "bg-white text-[#221D1D] shadow-xs border border-[#E7E4E7]"
-                : "text-[#77716E] hover:text-[#221D1D]"
+                ? "bg-white text-[#14233F] shadow-xs border border-[#E5EDF6]"
+                : "text-[#718096] hover:text-[#14233F]"
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-[#4B8097]" />
             <span>2. Daily Case Challenge MCQs</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#F7F7F5] text-[#221D1D] border border-[#E7E4E7]">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#F3F8FE] text-[#14233F] border border-[#E5EDF6]">
               {mcqList.length}
             </span>
           </button>
@@ -603,13 +603,13 @@ export function AdminExamCountdownAndQOTDTab({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Exam List & Selector */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm p-5 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E7E4E7]">
-                <h3 className="text-sm font-serif font-bold text-[#221D1D]">Configured Exams</h3>
+            <div className="bg-white rounded-3xl border border-[#E5EDF6] shadow-sm p-5 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#E5EDF6]">
+                <h3 className="text-sm font-bold text-[#14233F]">Configured Exams</h3>
                 <button
                   type="button"
                   onClick={handleAddExam}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#221D1D] text-xs font-bold transition-all shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#14233F] text-xs font-bold transition-all shadow-xs cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Exam</span>
@@ -626,7 +626,7 @@ export function AdminExamCountdownAndQOTDTab({
                       className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
                         isSelected
                           ? "bg-[#EFF6FF] border-[#93C5FD] shadow-xs"
-                          : "bg-[#F7F7F5] border-[#E7E4E7] hover:bg-white"
+                          : "bg-[#F3F8FE] border-[#E5EDF6] hover:bg-white"
                       }`}
                     >
                       <div className="space-y-0.5 truncate pr-2">
@@ -678,13 +678,13 @@ export function AdminExamCountdownAndQOTDTab({
 
           {/* Right Column: Active Exam Editor Form */}
           <div className="lg:col-span-8 space-y-6">
-            <div className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm p-6 sm:p-7 space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E7E4E7]">
+            <div className="bg-white rounded-3xl border border-[#E5EDF6] shadow-sm p-6 sm:p-7 space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E5EDF6]">
                 <div>
-                  <h3 className="text-base font-serif font-bold text-[#221D1D]">
+                  <h3 className="text-base font-bold text-[#14233F]">
                     Edit Target Exam #{editingExamIdx + 1}
                   </h3>
-                  <p className="text-xs text-[#77716E]">
+                  <p className="text-xs text-[#718096]">
                     Control title, countdown date/time, syllabus %, and student dashboard link.
                   </p>
                 </div>
@@ -716,7 +716,7 @@ export function AdminExamCountdownAndQOTDTab({
                           setExams(next);
                         }}
                         placeholder="e.g. CA Foundation Business Laws"
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                     <div>
@@ -732,7 +732,7 @@ export function AdminExamCountdownAndQOTDTab({
                           setExams(next);
                         }}
                         placeholder="e.g. ICAI Paper 2 • 7 Chapters"
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                   </div>
@@ -751,7 +751,7 @@ export function AdminExamCountdownAndQOTDTab({
                           next[editingExamIdx].targetDate = e.target.value;
                           setExams(next);
                         }}
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                     <div>
@@ -768,7 +768,7 @@ export function AdminExamCountdownAndQOTDTab({
                           next[editingExamIdx].syllabusCoverage = Number(e.target.value);
                           setExams(next);
                         }}
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                   </div>
@@ -787,7 +787,7 @@ export function AdminExamCountdownAndQOTDTab({
                           next[editingExamIdx].buttonText = e.target.value;
                           setExams(next);
                         }}
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                     <div>
@@ -803,7 +803,7 @@ export function AdminExamCountdownAndQOTDTab({
                           setExams(next);
                         }}
                         placeholder="e.g. /student or #subscriptions"
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                   </div>
@@ -833,10 +833,10 @@ export function AdminExamCountdownAndQOTDTab({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Question Pool Navigator */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm p-5 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E7E4E7] gap-2">
+            <div className="bg-white rounded-3xl border border-[#E5EDF6] shadow-sm p-5 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[#E5EDF6] gap-2">
                 <div>
-                  <h3 className="text-sm font-serif font-bold text-[#221D1D]">
+                  <h3 className="text-sm font-bold text-[#14233F]">
                     Daily Question Bank ({mcqList.length})
                   </h3>
                   <span className="text-[10px] text-emerald-700 font-semibold">CA Foundation &amp; CSEET</span>
@@ -873,7 +873,7 @@ export function AdminExamCountdownAndQOTDTab({
                       className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-2 ${
                         isSelected
                           ? "bg-[#EFF6FF] border-[#93C5FD] shadow-xs"
-                          : "bg-[#F7F7F5] border-[#E7E4E7] hover:bg-white"
+                          : "bg-[#F3F8FE] border-[#E5EDF6] hover:bg-white"
                       }`}
                     >
                       <div className="space-y-1 truncate">
@@ -914,13 +914,13 @@ export function AdminExamCountdownAndQOTDTab({
 
           {/* Right Column: Question Editor Form */}
           <div className="lg:col-span-8 space-y-6">
-            <div className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm p-6 sm:p-7 space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E7E4E7]">
+            <div className="bg-white rounded-3xl border border-[#E5EDF6] shadow-sm p-6 sm:p-7 space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E5EDF6]">
                 <div>
-                  <h3 className="text-base font-serif font-bold text-[#221D1D]">
+                  <h3 className="text-base font-bold text-[#14233F]">
                     Edit Question #{activeMcqIdx + 1} of {mcqList.length}
                   </h3>
-                  <p className="text-xs text-[#77716E]">
+                  <p className="text-xs text-[#718096]">
                     Configure legal prompt, options A-D, landmark case rationale, and student tips.
                   </p>
                 </div>
@@ -952,7 +952,7 @@ export function AdminExamCountdownAndQOTDTab({
                           setMcqList(next);
                         }}
                         placeholder="e.g. Sale of Goods Act, 1930"
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                     <div>
@@ -968,7 +968,7 @@ export function AdminExamCountdownAndQOTDTab({
                           setMcqList(next);
                         }}
                         placeholder="e.g. Section 16(1) • Caveat Emptor Exception"
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                   </div>
@@ -987,7 +987,7 @@ export function AdminExamCountdownAndQOTDTab({
                         setMcqList(next);
                       }}
                       placeholder="Enter the full legal problem scenario..."
-                      className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5] leading-relaxed"
+                      className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE] leading-relaxed"
                     />
                   </div>
 
@@ -1005,7 +1005,7 @@ export function AdminExamCountdownAndQOTDTab({
                           className={`p-3 rounded-2xl border flex items-center gap-3 transition-colors ${
                             opt.isCorrect
                               ? "bg-emerald-50/60 border-emerald-300"
-                              : "bg-[#F7F7F5] border-[#E7E4E7]"
+                              : "bg-[#F3F8FE] border-[#E5EDF6]"
                           }`}
                         >
                           <label
@@ -1042,7 +1042,7 @@ export function AdminExamCountdownAndQOTDTab({
                               setMcqList(next);
                             }}
                             placeholder={`Option ${letter} statement...`}
-                            className="grow p-2 rounded-xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-white"
+                            className="grow p-2 rounded-xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-white"
                           />
 
                           <div className="flex items-center gap-1 shrink-0" title="Community vote percentage">
@@ -1056,7 +1056,7 @@ export function AdminExamCountdownAndQOTDTab({
                                 next[activeMcqIdx].options[oIdx].pct = Number(e.target.value);
                                 setMcqList(next);
                               }}
-                              className="w-16 p-2 rounded-xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none text-center bg-white"
+                              className="w-16 p-2 rounded-xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none text-center bg-white"
                             />
                             <span className="text-[#64748B]">%</span>
                           </div>
@@ -1080,7 +1080,7 @@ export function AdminExamCountdownAndQOTDTab({
                           setMcqList(next);
                         }}
                         placeholder="e.g. Rule in Priest v. Last (1903)"
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                     <div>
@@ -1096,7 +1096,7 @@ export function AdminExamCountdownAndQOTDTab({
                           setMcqList(next);
                         }}
                         placeholder="e.g. Quote Section 16(1) and priest v last for full marks"
-                        className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5]"
+                        className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE]"
                       />
                     </div>
                   </div>
@@ -1114,7 +1114,7 @@ export function AdminExamCountdownAndQOTDTab({
                         setMcqList(next);
                       }}
                       placeholder="Explain the statutory provisions and legal reasoning..."
-                      className="w-full p-3 rounded-2xl border border-[#E7E4E7] text-xs text-[#221D1D] outline-none focus:border-[#005A9C] bg-[#F7F7F5] leading-relaxed"
+                      className="w-full p-3 rounded-2xl border border-[#E5EDF6] text-xs text-[#14233F] outline-none focus:border-[#005A9C] bg-[#F3F8FE] leading-relaxed"
                     />
                   </div>
 

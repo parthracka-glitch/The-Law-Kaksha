@@ -582,7 +582,7 @@ export function SecurePdfReader({
     } finally {
       setLoading(false);
     }
-  }, [isPreviewMode, isPurchased]);
+  }, [isPreviewMode, isPurchased, title]);
 
   // Fit to Width calculation
   const handleFitWidth = useCallback(() => {

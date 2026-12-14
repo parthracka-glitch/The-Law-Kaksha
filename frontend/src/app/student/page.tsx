@@ -155,8 +155,30 @@ interface StudentUpdatedEvent extends Event {
 const CA_FOUNDATION_CHAPTERS: ChapterItem[] = [];
 const CSEET_UNITS: ChapterItem[] = [];
 const WEEKLY_CASES: WeeklyCase[] = [];
-const CSEET_BOOKS: any[] = [];
-const CA_FOUNDATION_BOOKS: any[] = [];
+interface StudentBookItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  coverImage: string;
+  badge: string;
+  totalPages: string | number;
+  pdfUrl: string;
+}
+
+interface QotdItem {
+  id: string;
+  subject: string;
+  section: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  correctOption?: number;
+  explanation: string;
+  xpReward: number;
+}
+
+const CSEET_BOOKS: StudentBookItem[] = [];
+const CA_FOUNDATION_BOOKS: StudentBookItem[] = [];
 const DEFAULT_GOOGLE_TESTS: GoogleFormTestItem[] = [];
 
 // DAILY QUESTION OF THE DAY (QOTD)
@@ -292,13 +314,14 @@ export default function StudentDashboardPage() {
   });
 
   // Daily QOTD Interactive State (Automated 24h Rotation)
-  const [liveQotd, setLiveQotd] = useState<any>(DAILY_QOTD_DATA);
+  const [liveQotd, setLiveQotd] = useState<QotdItem>(DAILY_QOTD_DATA);
   const [qotdSelected, setQotdSelected] = useState<number | null>(null);
   const [qotdSubmitted, setQotdSubmitted] = useState<boolean>(false);
 
   // Restore daily answer state per-day
   useEffect(() => {
-    if (typeof window !== "undefined" && liveQotd?.id) {
+    if (typeof window === "undefined" || !liveQotd?.id) return;
+    const t = window.setTimeout(() => {
       try {
         const saved = localStorage.getItem(`lawkaksha_qotd_answered_${liveQotd.id}`);
         if (saved) {
@@ -310,7 +333,8 @@ export default function StudentDashboardPage() {
           setQotdSubmitted(false);
         }
       } catch { }
-    }
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [liveQotd?.id]);
 
   // Live Atlas & Catalog data
@@ -1125,7 +1149,7 @@ export default function StudentDashboardPage() {
       } catch { }
     }
     syncAtlasData();
-  }, [studentProfile.email, studentProfile.student_id, API_URL]);
+  }, [studentProfile.email, studentProfile.student_id, API_URL, isAdminUser, isCaUnlocked, isCsUnlocked]);
 
   // Live catalog products for the student dashboard pass carousel
   useEffect(() => {

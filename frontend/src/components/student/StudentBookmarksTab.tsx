@@ -32,12 +32,15 @@ export function StudentBookmarksTab({
   const [draftNote, setDraftNote] = useState<string>("");
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("lawkaksha_bookmark_notes");
-      if (stored) {
-        setNotes(JSON.parse(stored));
-      }
-    } catch {}
+    const t = window.setTimeout(() => {
+      try {
+        const stored = localStorage.getItem("lawkaksha_bookmark_notes");
+        if (stored) {
+          setNotes(JSON.parse(stored));
+        }
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(t);
   }, []);
 
   const saveNote = (id: string, text: string) => {

@@ -178,6 +178,7 @@ export function AdminSidebar({
             title={adminEmail || adminName}
           >
             {adminAvatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={adminAvatarUrl}
                 alt={adminName}

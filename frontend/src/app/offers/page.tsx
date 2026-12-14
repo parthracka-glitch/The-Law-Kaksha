@@ -27,8 +27,6 @@ interface OfferItem {
   is_active: boolean;
 }
 
-const FALLBACK_OFFERS: OfferItem[] = [];
-
 export default function OffersPage() {
   const [offers, setOffers] = useState<OfferItem[]>([]);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);

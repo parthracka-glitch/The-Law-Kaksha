@@ -1061,6 +1061,7 @@ export function AdminDashboardOverview({
                     </span>
 
                     {course.cover_image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={course.cover_image}
                         alt={course.title}

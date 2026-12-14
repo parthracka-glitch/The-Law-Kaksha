@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
+import { AdminButton, AdminCard, AdminPageHeader } from "./ui";
 
 interface ExpenseData {
   id: string;
@@ -125,84 +126,80 @@ export function AdminExpensesTab({
   };
 
   return (
-    <div className="space-y-6 font-sans">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-serif font-bold text-[#221D1D]">
-            Module B6: Business Expense Tracker &amp; P&amp;L Analysis
-          </h2>
-          <p className="text-xs text-[#77716E]">
-            Monitor operating costs, statutory filing fees, cloud infrastructure, and net financial health.
-          </p>
-        </div>
-
-        <button
-          onClick={() => {
-            setNewExpense({
-              category: "Hosting",
-              title: "",
-              amount: 0,
-              expense_date: new Date().toISOString().slice(0, 10),
-              notes: "",
-            });
-            setModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#221D1D] hover:bg-black text-white text-xs font-semibold shadow-sm transition-all"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Record Expense</span>
-        </button>
-      </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Business Expense Tracker & P&L"
+        subtitle="Monitor operating costs, statutory filing fees, cloud infrastructure, and net financial health."
+        actions={
+          <AdminButton
+            variant="primary"
+            size="sm"
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
+            onClick={() => {
+              setNewExpense({
+                category: "Hosting",
+                title: "",
+                amount: 0,
+                expense_date: new Date().toISOString().slice(0, 10),
+                notes: "",
+              });
+              setModalOpen(true);
+            }}
+          >
+            Record Expense
+          </AdminButton>
+        }
+      />
 
       {/* P&L Metric Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-3xl border border-[#E7E4E7] shadow-sm flex items-center justify-between">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <AdminCard className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Bookings Revenue</p>
-            <p className="text-2xl sm:text-3xl font-serif font-bold text-[#221D1D] mt-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--lk-admin-text-secondary)]">Total Bookings Revenue</p>
+            <p className="text-2xl sm:text-3xl font-bold text-[var(--lk-admin-text)] mt-1">
               ₹{summary.totalRevenue}
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--lk-admin-soft-green)] text-[#157347] flex items-center justify-center">
             <ArrowUpRight className="w-6 h-6" />
           </div>
-        </div>
+        </AdminCard>
 
-        <div className="bg-white p-6 rounded-3xl border border-[#E7E4E7] shadow-sm flex items-center justify-between">
+        <AdminCard className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Operating Expenses</p>
-            <p className="text-2xl sm:text-3xl font-serif font-bold text-[#221D1D] mt-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--lk-admin-text-secondary)]">Operating Expenses</p>
+            <p className="text-2xl sm:text-3xl font-bold text-[var(--lk-admin-text)] mt-1">
               ₹{summary.totalExpenses}
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
             <ArrowDownRight className="w-6 h-6" />
           </div>
-        </div>
+        </AdminCard>
 
-        <div className="bg-white p-6 rounded-3xl border border-[#E7E4E7] shadow-sm flex items-center justify-between">
+        <AdminCard className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Net Operating P&amp;L</p>
-            <p className={`text-2xl sm:text-3xl font-serif font-bold mt-1 ${summary.netProfit >= 0 ? "text-emerald-700" : "text-red-700"}`}>
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--lk-admin-text-secondary)]">Net Operating P&amp;L</p>
+            <p className={`text-2xl sm:text-3xl font-bold mt-1 ${summary.netProfit >= 0 ? "text-[#157347]" : "text-rose-700"}`}>
               {summary.netProfit >= 0 ? `+₹${summary.netProfit}` : `-₹${Math.abs(summary.netProfit)}`}
             </p>
           </div>
-          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${summary.netProfit >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"}`}>
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${summary.netProfit >= 0 ? "bg-[var(--lk-admin-soft-green)] text-[#157347]" : "bg-rose-50 text-rose-600"}`}>
             <TrendingUp className="w-6 h-6" />
           </div>
-        </div>
+        </AdminCard>
       </div>
 
       {/* Expenses Table */}
-      <div className="bg-white rounded-3xl border border-[#E7E4E7] shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-[#E7E4E7] flex items-center justify-between">
-          <h3 className="text-sm font-serif font-bold text-[#221D1D]">Expenses Ledger</h3>
-          <span className="text-xs text-slate-400">{expenses.length} Records</span>
+      <AdminCard padding="none" className="overflow-hidden">
+        <div className="p-4 border-b border-[var(--lk-admin-border)] flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[var(--lk-admin-text)]">Expenses Ledger</h3>
+          <span className="text-xs text-[var(--lk-admin-text-secondary)]">{expenses.length} Records</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs min-w-[680px]">
-            <thead className="bg-[#F7F7F5] text-slate-500 font-bold uppercase tracking-wider border-b border-[#E7E4E7]">
+            <thead className="bg-[var(--lk-admin-bg)] text-[var(--lk-admin-text-secondary)] font-bold uppercase tracking-wider border-b border-[var(--lk-admin-border)]">
               <tr>
                 <th className="p-4">Category</th>
                 <th className="p-4">Expense Title</th>
@@ -251,7 +248,7 @@ export function AdminExpensesTab({
             </tbody>
           </table>
         </div>
-      </div>
+      </AdminCard>
 
       {/* Record Modal */}
       {modalOpen && (

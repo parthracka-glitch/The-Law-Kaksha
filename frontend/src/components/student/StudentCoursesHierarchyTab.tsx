@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import {
   BookOpen,
-  ChevronRight,
   ChevronDown,
   Lock,
   Clock,
@@ -15,9 +14,7 @@ import {
   Circle,
   Eye,
   Layers,
-  ShoppingBag,
   ArrowRight,
-  ShieldCheck,
   Search,
   Sparkles,
   Scale,
@@ -26,13 +23,7 @@ import {
   HelpCircle,
   Check,
   X,
-  ExternalLink,
   ChevronLeft,
-  Zap,
-  Flame,
-  Star,
-  GraduationCap,
-  Compass,
 } from "lucide-react";
 import { getApiBaseUrl, type JsonObject } from "@/lib/api";
 
@@ -142,7 +133,6 @@ export function StudentCoursesHierarchyTab({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
-  const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [, setError] = useState<string | null>(null);
   const initialCourseIdRef = useRef(initialCourseId);
@@ -183,7 +173,7 @@ export function StudentCoursesHierarchyTab({
               localStorage.getItem("token")
             : null;
         let emailQuery = "";
-        let localUnlocked: string[] = [];
+        const localUnlocked: string[] = [];
         if (typeof window !== "undefined") {
           try {
             const pb = JSON.parse(localStorage.getItem("lawkaksha_purchased_books") || "[]");
@@ -294,10 +284,6 @@ export function StudentCoursesHierarchyTab({
 
   const isBookmarked = (itemId: string) => {
     return bookmarks.some((b) => b.id === itemId);
-  };
-
-  const toggleUnit = (unitId: string) => {
-    setExpandedUnits((prev) => ({ ...prev, [unitId]: !prev[unitId] }));
   };
 
   // Helper for Act visual themes (colors & icons) matching the screenshot
@@ -442,26 +428,6 @@ export function StudentCoursesHierarchyTab({
       lightBg: "bg-[#F8FAFC]",
       isComingSoon: false,
     };
-  };
-
-  // Content type badge styling
-  const getContentTypeBadge = (type: string) => {
-    switch (type) {
-      case "ldr":
-      case "flowchart":
-        return { label: "LDR Flowchart", bg: "bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]", icon: Workflow };
-      case "infographic":
-      case "revision":
-        return { label: "Infographic", bg: "bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]", icon: Sparkles };
-      case "practice":
-        return { label: "Practice Qs", bg: "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]", icon: HelpCircle };
-      case "case_study":
-        return { label: "Case Study", bg: "bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]", icon: Scale };
-      case "pyq":
-        return { label: "Past Exam PYQ", bg: "bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]", icon: Award };
-      default:
-        return { label: "Study Notes", bg: "bg-[#EFF6FF] text-[#005A9C] border-[#DBEAFE]", icon: FileText };
-    }
   };
 
   // Single source of truth for classifying content items into segregated buckets
@@ -1955,7 +1921,7 @@ export function StudentCoursesHierarchyTab({
             <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] space-y-1.5 sm:space-y-2 text-xs">
               <div className="flex items-center gap-1.5 sm:gap-2 font-bold text-[#92400E]">
                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#D97706] shrink-0" />
-                <span className="text-[11px] sm:text-xs">What's being prepared for this Act:</span>
+                <span className="text-[11px] sm:text-xs">What&apos;s being prepared for this Act:</span>
               </div>
               <ul className="text-[#78350F] space-y-1 pl-5 list-disc text-[10px] sm:text-[11px] font-medium">
                 <li>Complete ICAI Study Material section-by-section breakdown</li>

@@ -41,8 +41,6 @@ export interface FeaturedCourseData {
   isComingSoon?: boolean;
 }
 
-const FEATURED_COURSES: FeaturedCourseData[] = [];
-
 export function SubscriptionCarousel() {
   const [coursesList, setCoursesList] = useState<FeaturedCourseData[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);

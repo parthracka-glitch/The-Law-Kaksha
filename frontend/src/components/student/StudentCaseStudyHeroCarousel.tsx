@@ -10,10 +10,7 @@ import {
   CheckCircle2,
   Lock,
   ArrowRight,
-  ChevronDown,
-  ChevronUp,
   BookOpen,
-  Maximize2,
   X,
 } from "lucide-react";
 import type { WeeklyCaseHomeItem } from "./StudentDashboardHome";
@@ -85,8 +82,6 @@ export function StudentCaseStudyHeroCarousel({
 
   // Active slide index
   const [currentIndex, setCurrentIndex] = useState(0);
-  // Track open answers per case ID (collapsed by default to prevent long dashboard scrolling)
-  const [openAnswers, setOpenAnswers] = useState<Record<string, boolean>>({});
   // Track practiced cases
   const [practicedCases, setPracticedCases] = useState<string[]>([]);
   // Full-screen solution pop-up modal state
@@ -109,7 +104,6 @@ export function StudentCaseStudyHeroCarousel({
   const totalCases = activeCases.length;
   const currentCase = activeCases[currentIndex] || activeCases[0];
   const caseId = currentCase.id || `case-${currentIndex}`;
-  const isAnswerOpen = Boolean(openAnswers[caseId]); // Collapsed by default to keep dashboard neat
   const isPracticed = practicedCases.includes(caseId);
 
   // Navigation handlers (Manual forward / back)
@@ -120,10 +114,6 @@ export function StudentCaseStudyHeroCarousel({
   const handlePrev = useCallback(() => {
     setCurrentIndex((prev) => (prev - 1 + totalCases) % totalCases);
   }, [totalCases]);
-
-  const handleGoTo = useCallback((index: number) => {
-    setCurrentIndex(index);
-  }, []);
 
   return (
     <div className="space-y-2">
