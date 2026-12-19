@@ -798,15 +798,27 @@ router.post("/admin/subscriptions", async (req, res) => {
       accessStatus: req.body.accessStatus || "Active",
       unlockedItemIds: Array.isArray(req.body.unlockedItemIds) ? req.body.unlockedItemIds : ["prod-vol1", "prod-vol2", "prod-combo"],
     };
+    const subNow = new Date();
+    const rawSubExpiry = req.body.expires_at ? new Date(req.body.expires_at) : null;
+    const subExpiresAt =
+      rawSubExpiry && !isNaN(rawSubExpiry.getTime()) && rawSubExpiry > subNow
+        ? rawSubExpiry
+        : new Date(subNow.getTime() + Number(req.body.days || 30) * 86400000);
+    payload.expires_at = subExpiresAt.toISOString();
+    payload.expiryDate = subExpiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+    const subCourseTargets = deriveRenewalCourseIds(payload);
+    const localEntsTable = Database.table("entitlements");
 
     if (isConnected()) {
-      const created = await Subscription.findOneAndUpdate({ id: payload.id }, payload, {
-        upsert: true,
-        new: true,
-      });
+      const created = await Subscription.findOneAndUpdate(
+        { id: payload.id },
+        { ...payload, expires_at: subExpiresAt, last_renewed_at: subNow },
+        { upsert: true, new: true }
+      );
 
       // Synchronously grant access to Student User record in Atlas
-      await User.findOneAndUpdate(
+      const updatedUser = await User.findOneAndUpdate(
         { email: payload.email },
         {
           $addToSet: {
@@ -815,11 +827,79 @@ router.post("/admin/subscriptions", async (req, res) => {
           },
           $set: { drm_access: true, is_active: true },
         },
-        { upsert: true }
+        { upsert: true, new: true }
       );
+
+      // Keep Entitlement docs in sync so contentAuth allows full PDF access
+      if (payload.accessStatus === "Active") {
+        for (const cid of subCourseTargets) {
+          const entId = `ent-sub-${payload.id}-${cid.slice(0, 8)}`;
+          await Entitlement.findOneAndUpdate(
+            { user_email: payload.email, courseId: cid },
+            {
+              $set: {
+                user_id: updatedUser?.id || payload.studentRoll,
+                user_email: payload.email,
+                item_type: "subscription",
+                item_id: cid,
+                courseId: cid,
+                order_id: payload.id,
+                expires_at: subExpiresAt,
+                status: "active",
+              },
+              $setOnInsert: { id: entId, starts_at: subNow },
+            },
+            { upsert: true, new: true }
+          );
+          const localMatch = localEntsTable.findOne(
+            (e) => String(e.user_email || "").toLowerCase() === payload.email && e.courseId === cid
+          );
+          if (localMatch) {
+            localEntsTable.update(localMatch.id, { expires_at: subExpiresAt.toISOString(), status: "active" });
+          } else {
+            localEntsTable.insert({
+              id: entId,
+              user_id: updatedUser?.id || payload.studentRoll,
+              user_email: payload.email,
+              item_type: "subscription",
+              item_id: cid,
+              courseId: cid,
+              order_id: payload.id,
+              starts_at: subNow.toISOString(),
+              expires_at: subExpiresAt.toISOString(),
+              status: "active",
+            });
+          }
+        }
+      }
 
       Database.table("subscriptions").insert(payload);
       return res.status(201).json({ success: true, source: "mongodb_atlas", subscription: created });
+    }
+
+    if (payload.accessStatus === "Active") {
+      for (const cid of subCourseTargets) {
+        const entId = `ent-sub-${payload.id}-${cid.slice(0, 8)}`;
+        const localMatch = localEntsTable.findOne(
+          (e) => String(e.user_email || "").toLowerCase() === payload.email && e.courseId === cid
+        );
+        if (localMatch) {
+          localEntsTable.update(localMatch.id, { expires_at: subExpiresAt.toISOString(), status: "active" });
+        } else {
+          localEntsTable.insert({
+            id: entId,
+            user_id: payload.studentRoll,
+            user_email: payload.email,
+            item_type: "subscription",
+            item_id: cid,
+            courseId: cid,
+            order_id: payload.id,
+            starts_at: subNow.toISOString(),
+            expires_at: subExpiresAt.toISOString(),
+            status: "active",
+          });
+        }
+      }
     }
 
     const created = Database.table("subscriptions").insert(payload);
@@ -844,6 +924,11 @@ router.put("/admin/subscriptions/:id", async (req, res) => {
       "paymentMode",
       "accessStatus",
       "unlockedItemIds",
+      "expires_at",
+      "expiryDate",
+      "is_renewal",
+      "renewal_count",
+      "last_renewed_at",
     ];
     const updateData = {};
     for (const key of allowedFields) {
@@ -852,14 +937,91 @@ router.put("/admin/subscriptions/:id", async (req, res) => {
       }
     }
 
+    const syncEntitlementForSubscription = async (subDoc) => {
+      if (!subDoc || subDoc.accessStatus !== "Active" || !subDoc.email) return;
+      const now = new Date();
+      const parsedExp = updateData.expires_at
+        ? new Date(updateData.expires_at)
+        : subDoc.expires_at
+        ? new Date(subDoc.expires_at)
+        : null;
+      const targetExpiry =
+        parsedExp && !isNaN(parsedExp.getTime()) && parsedExp > now
+          ? parsedExp
+          : new Date(now.getTime() + 30 * 86400000);
+      const emailLower = String(subDoc.email).toLowerCase().trim();
+      const courseIds = deriveRenewalCourseIds(subDoc);
+      const localEntsTable = Database.table("entitlements");
+
+      for (const cid of courseIds) {
+        const entId = `ent-sub-${subDoc.id}-${cid.slice(0, 8)}`;
+        if (isConnected()) {
+          await Entitlement.findOneAndUpdate(
+            { user_email: emailLower, courseId: cid },
+            {
+              $set: {
+                user_email: emailLower,
+                item_type: "subscription",
+                item_id: cid,
+                courseId: cid,
+                order_id: subDoc.id,
+                expires_at: targetExpiry,
+                status: "active",
+              },
+              $setOnInsert: {
+                id: entId,
+                user_id: subDoc.userId || subDoc.studentRoll || emailLower,
+                starts_at: now,
+              },
+            },
+            { upsert: true, new: true }
+          );
+        }
+        const localMatch = localEntsTable.findOne(
+          (e) => String(e.user_email || "").toLowerCase() === emailLower && e.courseId === cid
+        );
+        if (localMatch) {
+          localEntsTable.update(localMatch.id, { expires_at: targetExpiry.toISOString(), status: "active" });
+        } else {
+          localEntsTable.insert({
+            id: entId,
+            user_id: subDoc.userId || subDoc.studentRoll || emailLower,
+            user_email: emailLower,
+            item_type: "subscription",
+            item_id: cid,
+            courseId: cid,
+            order_id: subDoc.id,
+            starts_at: now.toISOString(),
+            expires_at: targetExpiry.toISOString(),
+            status: "active",
+          });
+        }
+      }
+      if (!subDoc.expires_at || new Date(subDoc.expires_at) <= now) {
+        const formattedExpiry = targetExpiry.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+        if (isConnected()) {
+          await Subscription.findOneAndUpdate(
+            { id: subDoc.id },
+            { $set: { expires_at: targetExpiry, expiryDate: formattedExpiry } }
+          );
+        }
+        Database.table("subscriptions").update(subDoc.id, {
+          expires_at: targetExpiry.toISOString(),
+          expiryDate: formattedExpiry,
+        });
+      }
+    };
+
     if (isConnected()) {
       const updated = await Subscription.findOneAndUpdate({ id }, updateData, { new: true });
       if (!updated) return res.status(404).json({ success: false, message: "Subscription not found." });
       Database.table("subscriptions").update(id, updateData);
+      await syncEntitlementForSubscription(updated);
       return res.status(200).json({ success: true, source: "mongodb_atlas", subscription: updated });
     }
     const updated = Database.table("subscriptions").update(id, updateData);
     if (!updated) return res.status(404).json({ success: false, message: "Subscription not found." });
+    await syncEntitlementForSubscription(updated);
     res.status(200).json({ success: true, subscription: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: "Error updating subscription." });
@@ -1654,54 +1816,203 @@ router.get("/admin/orders", async (req, res) => {
   }
 });
 
+function deriveRenewalCourseIds(record = {}) {
+  const tokens = [];
+  if (record.courseId) tokens.push(record.courseId);
+  if (record.course_id) tokens.push(record.course_id);
+  if (record.item_id) tokens.push(record.item_id);
+  if (record.item) tokens.push(record.item);
+  if (record.title) tokens.push(record.title);
+  if (record.target_exam) tokens.push(record.target_exam);
+  if (record.targetExam) tokens.push(record.targetExam);
+  if (Array.isArray(record.unlockedItemIds)) tokens.push(...record.unlockedItemIds);
+  if (Array.isArray(record.items)) {
+    record.items.forEach((it) => {
+      if (it?.id) tokens.push(it.id);
+      if (it?.item_id) tokens.push(it.item_id);
+      if (it?.title) tokens.push(it.title);
+    });
+  }
+  const joined = tokens.map((t) => String(t || "").toLowerCase()).join(" ");
+  const ids = new Set();
+  const isCombo = joined.includes("combo") || joined.includes("all-access") || joined.includes("master");
+  if (isCombo || joined.includes("qbank") || joined.includes("question-bank") || joined.includes("question bank")) {
+    ids.add("course-ca-qbank");
+  }
+  const hasCaToken =
+    isCombo ||
+    tokens.some((t) => {
+      const s = String(t || "").toLowerCase();
+      if (s.includes("qbank") || s.includes("question-bank") || s.includes("question bank")) return false;
+      return s.includes("ca-foundation") || s.includes("foundation") || s.includes("vol1") || s.includes("paper-2") || s.includes("business-law") || s.includes("codex");
+    });
+  if (hasCaToken) ids.add("ca-foundation-paper-2");
+  if (isCombo || joined.includes("cseet") || joined.includes("vol2") || joined.includes("communication")) {
+    ids.add("cseet-business-communication");
+  }
+  if (ids.size === 0) ids.add("ca-foundation-paper-2");
+  return Array.from(ids);
+}
+
 // B1: ADMIN MANUAL RENEWAL (+30 DAYS)
 router.post("/admin/orders/:id/renew", async (req, res) => {
   try {
     const ordersTable = Database.table("orders");
     const entitlementsTable = Database.table("entitlements");
-    const order = ordersTable.findById(req.params.id) || ordersTable.findOne((o) => o.order_no === req.params.id);
+    const subscriptionsTable = Database.table("subscriptions");
+    const searchId = req.params.id;
+
+    let order = null;
+    if (isConnected()) {
+      order = await Order.findOne({ $or: [{ id: searchId }, { order_no: searchId }] }).lean();
+    }
+    if (!order) {
+      order = ordersTable.findById(searchId) || ordersTable.findOne((o) => o.order_no === searchId);
+    }
     if (!order) return res.status(404).json({ success: false, message: "Booking not found." });
 
     const days = Number(req.body?.days || 30);
     const now = new Date();
-    const linkedEnt = entitlementsTable.findOne((e) => e.id === order.entitlement_id || e.order_id === order.id);
-    const baseDate =
-      linkedEnt?.expires_at && new Date(linkedEnt.expires_at) > now && linkedEnt.status === "active"
-        ? new Date(linkedEnt.expires_at)
-        : now;
-    const newExpiresAt = new Date(baseDate.getTime() + days * 86400000);
+    const orderEmail = String(
+      order.customer_email || order.user_email || order.personal_details?.email || ""
+    ).toLowerCase().trim();
+    const courseIds = deriveRenewalCourseIds(order);
 
-    if (linkedEnt) {
-      entitlementsTable.update(linkedEnt.id, {
+    let linkedEnts = entitlementsTable.find(
+      (e) =>
+        e.id === order.entitlement_id ||
+        e.order_id === order.id ||
+        (orderEmail && String(e.user_email || "").toLowerCase() === orderEmail && courseIds.includes(e.courseId))
+    );
+    if (isConnected()) {
+      const mongoEnts = await Entitlement.find({
+        $or: [
+          ...(order.entitlement_id ? [{ id: order.entitlement_id }] : []),
+          { order_id: order.id },
+          ...(orderEmail ? [{ user_email: orderEmail, courseId: { $in: courseIds } }] : []),
+        ],
+      }).lean();
+      if (mongoEnts.length > 0) {
+        const merged = new Map();
+        [...linkedEnts, ...mongoEnts].forEach((e) => merged.set(e.id, e));
+        linkedEnts = Array.from(merged.values());
+      }
+    }
+
+    const latestActive = [...linkedEnts]
+      .filter((e) => e.expires_at && new Date(e.expires_at) > now && e.status === "active")
+      .sort((a, b) => new Date(b.expires_at).getTime() - new Date(a.expires_at).getTime())[0];
+    const baseDate = latestActive ? new Date(latestActive.expires_at) : now;
+    const newExpiresAt = new Date(baseDate.getTime() + days * 86400000);
+    const formattedExpiry = newExpiresAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+    // Extend all existing matching entitlements
+    for (const ent of linkedEnts) {
+      entitlementsTable.update(ent.id, {
         expires_at: newExpiresAt.toISOString(),
         status: "active",
       });
+      if (isConnected()) {
+        await Entitlement.findOneAndUpdate(
+          { id: ent.id },
+          { $set: { expires_at: newExpiresAt, status: "active" } }
+        );
+      }
+    }
+
+    // Ensure every course in the renewed order has an active Entitlement (even if local JSON was empty)
+    let studentUser = null;
+    if (isConnected() && orderEmail) {
+      studentUser = await User.findOne({ email: orderEmail }).lean();
+    }
+    if (!studentUser && orderEmail) {
+      studentUser = Database.table("users").findOne((u) => String(u.email || "").toLowerCase() === orderEmail);
+    }
+    const targetUserId = studentUser?.id || order.user_id || orderEmail || `usr-${order.id}`;
+
+    for (const cid of courseIds) {
+      const hasForCourse = linkedEnts.some((e) => e.courseId === cid || e.item_id === cid);
+      if (!hasForCourse) {
+        const newEnt = {
+          id: `ent-ren-${Date.now()}-${Math.floor(100 + Math.random() * 900)}-${cid.slice(0, 6)}`,
+          user_id: targetUserId,
+          user_email: orderEmail,
+          item_type: "course",
+          item_id: cid,
+          courseId: cid,
+          order_id: order.id,
+          starts_at: now.toISOString(),
+          expires_at: newExpiresAt.toISOString(),
+          status: "active",
+        };
+        entitlementsTable.insert(newEnt);
+        if (isConnected()) {
+          await Entitlement.findOneAndUpdate(
+            { order_id: order.id, courseId: cid },
+            { $set: { ...newEnt, starts_at: now, expires_at: newExpiresAt } },
+            { upsert: true, new: true }
+          );
+        }
+      }
     }
 
     const nextRenewalCount = Number(order.renewal_count || 0) + 1;
-    ordersTable.update(order.id, {
-      is_renewal: true,
-      renewal_count: nextRenewalCount,
-      expires_at: newExpiresAt.toISOString(),
-      status: "COMPLETED",
-      updated_at: now.toISOString(),
-    });
+    const localOrder = ordersTable.findById(order.id);
+    if (localOrder) {
+      ordersTable.update(order.id, {
+        is_renewal: true,
+        renewal_count: nextRenewalCount,
+        expires_at: newExpiresAt.toISOString(),
+        status: "COMPLETED",
+        updated_at: now.toISOString(),
+      });
+    }
+
+    if (orderEmail) {
+      const existingSub = subscriptionsTable.findOne((s) => String(s.email || "").toLowerCase() === orderEmail);
+      const subPatch = {
+        accessStatus: "Active",
+        status: "ACTIVE",
+        expires_at: newExpiresAt.toISOString(),
+        expiryDate: formattedExpiry,
+        is_renewal: true,
+        renewal_count: nextRenewalCount,
+        last_renewed_at: now.toISOString(),
+      };
+      if (existingSub) {
+        subscriptionsTable.update(existingSub.id, subPatch);
+      }
+      if (isConnected()) {
+        await Subscription.findOneAndUpdate(
+          { email: orderEmail },
+          {
+            $set: {
+              ...subPatch,
+              expires_at: newExpiresAt,
+              last_renewed_at: now,
+            },
+            $setOnInsert: {
+              id: `LK-SUB-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+              email: orderEmail,
+              studentName: studentUser?.name || order.customer_name || order.personal_details?.fullName || "Enrolled Student",
+              studentRoll: studentUser?.student_id || "",
+              item: (order.items || []).map((i) => i.title).join(", ") || courseIds[0],
+            },
+          },
+          { upsert: true, new: true }
+        );
+        await User.findOneAndUpdate(
+          { email: orderEmail },
+          { $set: { drm_access: true, is_active: true } }
+        );
+      }
+    }
 
     if (isConnected()) {
-      try {
-        const Order = require("../models/Order");
-        const Entitlement = require("../models/Entitlement");
-        if (linkedEnt) {
-          await Entitlement.findOneAndUpdate(
-            { id: linkedEnt.id },
-            { $set: { expires_at: newExpiresAt, status: "active" } }
-          );
-        }
-        await Order.findOneAndUpdate(
-          { id: order.id },
-          { $set: { is_renewal: true, renewal_count: nextRenewalCount, expires_at: newExpiresAt, status: "COMPLETED" } }
-        );
-      } catch (_) {}
+      await Order.findOneAndUpdate(
+        { id: order.id },
+        { $set: { is_renewal: true, renewal_count: nextRenewalCount, expires_at: newExpiresAt, status: "COMPLETED" } }
+      );
     }
 
     res.status(200).json({
@@ -1802,17 +2113,45 @@ router.post("/admin/entitlements/:id/extend", async (req, res) => {
   try {
     const { days = 30 } = req.body;
     const entitlementsTable = Database.table("entitlements");
-    const ent = entitlementsTable.findById(req.params.id);
+    let ent = null;
+    if (isConnected()) {
+      ent = await Entitlement.findOne({ id: req.params.id }).lean();
+    }
+    if (!ent) {
+      ent = entitlementsTable.findById(req.params.id);
+    }
     if (!ent) return res.status(404).json({ success: false, message: "Entitlement not found" });
 
+    const now = new Date();
     const currentExpiry = new Date(ent.expires_at || Date.now());
-    const baseDate = currentExpiry > new Date() ? currentExpiry : new Date();
+    const baseDate = currentExpiry > now && ent.status === "active" ? currentExpiry : now;
     const newExpiry = new Date(baseDate.getTime() + Number(days) * 24 * 60 * 60 * 1000);
+    const formattedExpiry = newExpiry.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
-    const updated = entitlementsTable.update(ent.id, {
-      expires_at: newExpiry.toISOString(),
-      status: "active",
-    });
+    let updated = entitlementsTable.findById(ent.id)
+      ? entitlementsTable.update(ent.id, { expires_at: newExpiry.toISOString(), status: "active" })
+      : { ...ent, expires_at: newExpiry.toISOString(), status: "active" };
+
+    if (isConnected()) {
+      const mongoUpdated = await Entitlement.findOneAndUpdate(
+        { id: ent.id },
+        { $set: { expires_at: newExpiry, status: "active" } },
+        { new: true }
+      ).lean();
+      if (mongoUpdated) updated = mongoUpdated;
+      if (ent.order_id) {
+        await Order.findOneAndUpdate(
+          { id: ent.order_id },
+          { $set: { expires_at: newExpiry, status: "COMPLETED" } }
+        );
+      }
+      if (ent.user_email) {
+        await Subscription.findOneAndUpdate(
+          { email: String(ent.user_email).toLowerCase().trim() },
+          { $set: { accessStatus: "Active", status: "ACTIVE", expires_at: newExpiry, expiryDate: formattedExpiry } }
+        );
+      }
+    }
 
     res.status(200).json({ success: true, message: `Entitlement extended by ${days} days.`, entitlement: updated });
   } catch (err) {

@@ -45,18 +45,37 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
     throw new Error(errMsg);
   }
 
-  // 2. Locate Order Record
+  // 2. Locate Order Record (MongoDB Atlas first when connected, then local JSON fallback)
   const ordersTable = Database.table("orders");
   let order = null;
   if (typeof orderIdOrRecord === "object" && orderIdOrRecord !== null) {
     order = orderIdOrRecord;
   } else {
     const searchId = String(orderIdOrRecord).trim();
-    order =
-      ordersTable.findById(searchId) ||
-      ordersTable.findOne(
-        (o) => o.id === searchId || o.gateway_order_id === searchId || o.order_no === searchId
-      );
+    if (isConnected()) {
+      try {
+        const Order = require("../models/Order");
+        const mongoOrder = await Order.findOne({
+          $or: [
+            { id: searchId },
+            { gateway_order_id: searchId },
+            { order_no: searchId },
+          ],
+        }).lean();
+        if (mongoOrder) {
+          order = mongoOrder;
+        }
+      } catch (e) {
+        console.warn("[EntitlementService] Mongo Order lookup warning:", e.message);
+      }
+    }
+    if (!order) {
+      order =
+        ordersTable.findById(searchId) ||
+        ordersTable.findOne(
+          (o) => o.id === searchId || o.gateway_order_id === searchId || o.order_no === searchId
+        );
+    }
   }
 
   if (!order) {
@@ -71,13 +90,39 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
   const paymentsTable = Database.table("payments");
   const usersTable = Database.table("users");
   const coursesTable = Database.table("courses");
+  const nowCheck = new Date();
 
-  // 3. Idempotency Check: if order is already COMPLETED and entitlement exists, return cleanly
-  const existingEntitlement = entitlementsTable.findOne((e) => e.order_id === order.id && e.status === "active");
+  // 3. Idempotency Check: only short-circuit if order is COMPLETED AND an active, NON-EXPIRED entitlement exists
+  let existingEntitlement = entitlementsTable.findOne(
+    (e) => e.order_id === order.id && e.status === "active" && (!e.expires_at || new Date(e.expires_at) > nowCheck)
+  );
+  if (!existingEntitlement && isConnected()) {
+    try {
+      const Entitlement = require("../models/Entitlement");
+      existingEntitlement = await Entitlement.findOne({
+        order_id: order.id,
+        status: "active",
+        expires_at: { $gt: nowCheck },
+      }).lean();
+    } catch (e) {
+      console.warn("[EntitlementService] Mongo entitlement idempotency check warning:", e.message);
+    }
+  }
   if ((order.status === "COMPLETED" || order.status === "paid") && existingEntitlement) {
-    const student = usersTable.findOne(
+    let student = usersTable.findOne(
       (u) => u.id === existingEntitlement.user_id || u.email === existingEntitlement.user_email
     );
+    if (!student && isConnected()) {
+      try {
+        const User = require("../models/User");
+        student = await User.findOne({
+          $or: [
+            ...(existingEntitlement.user_id ? [{ id: existingEntitlement.user_id }] : []),
+            ...(existingEntitlement.user_email ? [{ email: existingEntitlement.user_email }] : []),
+          ],
+        }).lean();
+      } catch (_) {}
+    }
     return {
       success: true,
       alreadyGranted: true,
@@ -114,10 +159,21 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
 
   const isCSEET = targetExam.toLowerCase().includes("cseet");
 
-  // 5. Find or Create Student User
-  let student = usersTable.findOne(
-    (u) => (u.email && u.email.toLowerCase() === email) || (email && u.student_id === email)
-  );
+  // 5. Find or Create Student User (check MongoDB Atlas first so existing accounts keep their canonical ID)
+  let student = null;
+  if (isConnected() && email) {
+    try {
+      const User = require("../models/User");
+      student = await User.findOne({
+        $or: [{ email }, { student_id: email }],
+      }).lean();
+    } catch (_) {}
+  }
+  if (!student) {
+    student = usersTable.findOne(
+      (u) => (u.email && u.email.toLowerCase() === email) || (email && u.student_id === email)
+    );
+  }
 
   const studentRoll =
     student?.student_id ||
@@ -136,24 +192,33 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
     return s.includes("qbank") || s.includes("question-bank") || s.includes("question bank");
   });
 
-  const hasCa = (order.items || []).some((item) => {
+  const hasCombo = (order.items || []).some((item) => {
+    const s = String(item.id || item.item_id || item.title || "").toLowerCase();
+    return s.includes("combo") || s.includes("all-access") || s.includes("master");
+  });
+
+  const hasCa = hasCombo || (order.items || []).some((item) => {
     const s = String(item.id || item.item_id || item.title || "").toLowerCase();
     if (s.includes("qbank") || s.includes("question-bank") || s.includes("question bank")) return false;
     return s.includes("ca-foundation") || s.includes("foundation") || s.includes("vol1") || s.includes("codex") || s.includes("paper-2") || s.includes("contract") || s.includes("business-law");
   }) || (!isCSEET && !hasQBank && (order.items || []).length > 0);
 
-  const hasCs = (order.items || []).some((item) => {
+  const hasCs = hasCombo || (order.items || []).some((item) => {
     const s = String(item.id || item.item_id || item.title || "").toLowerCase();
     return s.includes("cseet") || s.includes("vol2") || s.includes("communication") || s.includes("management");
   }) || (isCSEET && !hasQBank && (order.items || []).length > 0);
 
-  let primaryCourseId = hasQBank && !hasCa && !hasCs
-    ? "course-ca-qbank"
-    : (isCSEET || hasCs)
-    ? "cseet-business-communication"
-    : "ca-foundation-paper-2";
+  const targetCourseIds = [];
+  if (hasCa) targetCourseIds.push("ca-foundation-paper-2");
+  if (hasCs) targetCourseIds.push("cseet-business-communication");
+  if (hasQBank) targetCourseIds.push("course-ca-qbank");
+  if (targetCourseIds.length === 0) {
+    targetCourseIds.push(isCSEET ? "cseet-business-communication" : "ca-foundation-paper-2");
+  }
 
-  let accessDays = 180; // default 6-month validity
+  let primaryCourseId = targetCourseIds[0];
+
+  let accessDays = 30; // default 1-month validity matching Course model
 
   const unlockedItemIds = new Set(student?.unlockedItemIds || []);
 
@@ -263,42 +328,82 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
     });
   }
 
-  // 8. Create Entitlement Record (detecting renewals and extending 30-day access)
+  // 8. Create / Extend Entitlement Records for EVERY unlocked course in the order
   const now = new Date();
-  const priorEntitlements = entitlementsTable.find(
+  let priorEntitlements = entitlementsTable.find(
     (e) =>
       e.order_id !== order.id &&
-      (e.user_id === student.id || (email && e.user_email === email)) &&
-      (e.courseId === primaryCourseId || e.item_id === primaryCourseId)
+      (e.user_id === student.id || (email && String(e.user_email || "").toLowerCase() === email)) &&
+      targetCourseIds.some((cid) => e.courseId === cid || e.item_id === cid)
   );
+  if (isConnected()) {
+    try {
+      const Entitlement = require("../models/Entitlement");
+      const mongoPrior = await Entitlement.find({
+        order_id: { $ne: order.id },
+        $or: [
+          ...(student.id ? [{ user_id: student.id }] : []),
+          ...(email ? [{ user_email: email }] : []),
+        ],
+        courseId: { $in: targetCourseIds },
+      }).lean();
+      if (mongoPrior.length > 0) {
+        const mergedMap = new Map();
+        [...priorEntitlements, ...mongoPrior].forEach((e) => {
+          mergedMap.set(e.id || `${e.order_id}-${e.courseId}`, e);
+        });
+        priorEntitlements = Array.from(mergedMap.values());
+      }
+    } catch (e) {
+      console.warn("[EntitlementService] Mongo prior entitlements lookup warning:", e.message);
+    }
+  }
+
   const isRenewal = priorEntitlements.length > 0;
   const renewalCount = priorEntitlements.length;
 
-  // If renewing while an existing pass is still active, extend from its expiry; otherwise 30 days from now
-  let baseDate = now;
-  if (isRenewal) {
-    const latestPrior = [...priorEntitlements].sort(
-      (a, b) => new Date(b.expires_at || 0).getTime() - new Date(a.expires_at || 0).getTime()
-    )[0];
-    if (latestPrior?.expires_at && new Date(latestPrior.expires_at) > now && latestPrior.status === "active") {
-      baseDate = new Date(latestPrior.expires_at);
-    }
-  }
-  const expiresAt = new Date(baseDate.getTime() + accessDays * 86400000);
+  const createdEntitlements = [];
+  let maxExpiresAt = new Date(now.getTime() + accessDays * 86400000);
 
-  const entitlement = entitlementsTable.insert({
-    id: `ent-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
-    user_id: student.id,
-    user_email: email,
-    item_type: "course",
-    item_id: primaryCourseId,
-    courseId: primaryCourseId,
-    order_id: order.id,
-    starts_at: now.toISOString(),
-    expires_at: expiresAt.toISOString(),
-    status: "active",
-    granted_by: grantedBy,
-  });
+  for (const cid of targetCourseIds) {
+    const coursePriors = priorEntitlements.filter((e) => e.courseId === cid || e.item_id === cid);
+    let baseDate = now;
+    if (coursePriors.length > 0) {
+      const latestPrior = [...coursePriors].sort(
+        (a, b) => new Date(b.expires_at || 0).getTime() - new Date(a.expires_at || 0).getTime()
+      )[0];
+      if (latestPrior?.expires_at && new Date(latestPrior.expires_at) > now && latestPrior.status === "active") {
+        baseDate = new Date(latestPrior.expires_at);
+      }
+    }
+    const courseExpiresAt = new Date(baseDate.getTime() + accessDays * 86400000);
+    if (courseExpiresAt > maxExpiresAt) maxExpiresAt = courseExpiresAt;
+
+    const entId = `ent-${Date.now()}-${Math.floor(100 + Math.random() * 900)}-${cid.slice(0, 6)}`;
+    const existingLocalForOrder = entitlementsTable.findOne(
+      (e) => e.order_id === order.id && (e.courseId === cid || e.item_id === cid)
+    );
+    const entPayload = {
+      id: existingLocalForOrder?.id || entId,
+      user_id: student.id,
+      user_email: email,
+      item_type: "course",
+      item_id: cid,
+      courseId: cid,
+      order_id: order.id,
+      starts_at: now.toISOString(),
+      expires_at: courseExpiresAt.toISOString(),
+      status: "active",
+      granted_by: grantedBy,
+    };
+    const entRecord = existingLocalForOrder
+      ? entitlementsTable.update(existingLocalForOrder.id, entPayload)
+      : entitlementsTable.insert(entPayload);
+    createdEntitlements.push(entRecord);
+  }
+
+  const entitlement = createdEntitlements[0];
+  const expiresAt = maxExpiresAt;
 
   // 9. Update Order to COMPLETED / paid with renewal & expiry metadata
   ordersTable.update(order.id, {
@@ -394,31 +499,45 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
             },
           }
         ),
-        Payment.create({
-          id: payment.id,
-          order_id: order.id,
-          gateway: "razorpay",
-          gateway_order_id: payment.gateway_order_id,
-          gateway_payment_id: payment.gateway_payment_id,
-          amount: paymentAmount,
-          currency: "INR",
-          status: "success",
-          method: paymentMethod,
-          paid_at: now,
-          raw_payload: rawPayload,
-        }),
-        Entitlement.create({
-          id: entitlement.id,
-          user_id: student.id,
-          user_email: email,
-          item_type: "course",
-          item_id: primaryCourseId,
-          courseId: primaryCourseId,
-          order_id: order.id,
-          starts_at: now,
-          expires_at: expiresAt,
-          status: "active",
-        }),
+        Payment.findOneAndUpdate(
+          { order_id: order.id },
+          {
+            $set: {
+              id: payment.id,
+              order_id: order.id,
+              gateway: "razorpay",
+              gateway_order_id: payment.gateway_order_id,
+              gateway_payment_id: payment.gateway_payment_id,
+              amount: paymentAmount,
+              currency: "INR",
+              status: "success",
+              method: paymentMethod,
+              paid_at: now,
+              raw_payload: rawPayload,
+            },
+          },
+          { upsert: true, new: true }
+        ),
+        ...createdEntitlements.map((ent) =>
+          Entitlement.findOneAndUpdate(
+            { order_id: order.id, courseId: ent.courseId },
+            {
+              $set: {
+                id: ent.id,
+                user_id: student.id,
+                user_email: email,
+                item_type: "course",
+                item_id: ent.courseId,
+                courseId: ent.courseId,
+                order_id: order.id,
+                starts_at: new Date(ent.starts_at),
+                expires_at: new Date(ent.expires_at),
+                status: "active",
+              },
+            },
+            { upsert: true, new: true }
+          )
+        ),
         Subscription.findOneAndUpdate(
           { email: student.email },
           { $set: { ...subRecord, expires_at: expiresAt, last_renewed_at: now } },

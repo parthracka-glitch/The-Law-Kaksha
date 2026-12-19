@@ -351,6 +351,8 @@ export function SecurePdfReader({
   const [rotation, setRotation] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accessErrorCode, setAccessErrorCode] = useState<string | null>(null);
+  const [reconciling, setReconciling] = useState(false);
   const [theme, setTheme] = useState<ReaderTheme>("dark");
   const [sidebarTab, setSidebarTab] = useState<"contents" | "bookmarks" | "shortcuts" | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -458,12 +460,12 @@ export function SecurePdfReader({
 
       const isAbsoluteUrl = /^https?:\/\//i.test(url);
       const isBackendContent = url.startsWith("/api/content/");
+      // Never force ?sample=true for purchased full-access sessions even if a title/URL contains "sample"
       const isSample =
-        url.includes("sample=true") ||
-        url.includes("sample=1") ||
-        url.toLowerCase().includes("sample") ||
-        !isPurchased ||
-        isPreviewMode;
+        !isPurchased &&
+        (url.includes("sample=true") ||
+          url.includes("sample=1") ||
+          isPreviewMode);
       const sampleQuery = isSample ? (token ? "&sample=true" : "?sample=true") : "";
 
       const cacheBuster = `_t=${Date.now()}`;
@@ -477,6 +479,7 @@ export function SecurePdfReader({
 
       // Append cache buster to guarantee mobile Safari & mobile Chrome always fetch the latest binary
       pdfEndpoint += (pdfEndpoint.includes("?") ? "&" : "?") + cacheBuster;
+      setAccessErrorCode(null);
 
       const loadingTask = pdfjsLib.getDocument({
         url: pdfEndpoint,
@@ -536,32 +539,73 @@ export function SecurePdfReader({
       })();
     } catch (err) {
       console.error("PDF load failed:", err);
-      // Multi-tier Fallback
-      if (url.startsWith("/api/content/")) {
-        // Tier 1: If full access was rejected (e.g. 403 because entitlement check), retry with ?sample=true
-        if (!url.includes("sample=true")) {
-          try {
-            const pdfjsLib = await import("pdfjs-dist");
-            const sampleEndpoint = `${getApiBaseUrl()}${url}${url.includes("?") ? "&sample=true" : "?sample=true"}`;
-            const sampleTask = pdfjsLib.getDocument({
-              url: sampleEndpoint,
-              httpHeaders: {
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
-              },
-              cMapUrl: "/cmaps/",
-              cMapPacked: true,
-              standardFontDataUrl: "/standard_fonts/",
-            });
-            const sampleDoc = await sampleTask.promise;
-            setPdfDoc(sampleDoc);
-            setTotalPages(sampleDoc.numPages);
+      // Never silently downgrade a purchased student's PDF into a 5-page sample preview on 401/403
+      if (url.startsWith("/api/content/") && isPurchased && !isPreviewMode) {
+        try {
+          const probeRes = await fetch(`${getApiBaseUrl()}${url}`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
+          if (!probeRes.ok) {
+            let errCode = "";
+            let errMsg = "";
+            try {
+              const payload = await probeRes.json();
+              errCode = String(payload?.error || "");
+              errMsg = String(payload?.message || "");
+            } catch {}
+            setAccessErrorCode(errCode || String(probeRes.status));
+            if (errCode === "EXPIRED") {
+              setError(
+                errMsg ||
+                  "Your 1-month course pass has expired. Please renew your pass to access the complete notes."
+              );
+              return;
+            }
+            if (errCode === "NO_LOGIN" || probeRes.status === 401) {
+              setError(
+                errMsg ||
+                  "Your login session has expired. Please log out and sign in again to read the complete notes."
+              );
+              return;
+            }
+            if (errCode === "DRM_BLOCKED") {
+              setError(
+                errMsg ||
+                  "In-web DRM reading access is restricted on your account. Please contact support."
+              );
+              return;
+            }
+            setError(
+              errMsg ||
+                "Full access could not be verified yet. If you recently renewed, click 'Re-sync My Access' below."
+            );
             return;
-          } catch (sampleErr) {
-            console.warn("Backend sample fallback failed, trying static PDF proxy:", sampleErr);
           }
+        } catch {}
+      }
+
+      // Only fall back to sample preview when genuinely in unpurchased/preview mode
+      if (url.startsWith("/api/content/") && (!isPurchased || isPreviewMode)) {
+        try {
+          const pdfjsLib = await import("pdfjs-dist");
+          const sampleEndpoint = `${getApiBaseUrl()}${url}${url.includes("?") ? (url.includes("sample=") ? "" : "&sample=true") : "?sample=true"}`;
+          const sampleTask = pdfjsLib.getDocument({
+            url: sampleEndpoint,
+            httpHeaders: {
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            cMapUrl: "/cmaps/",
+            cMapPacked: true,
+            standardFontDataUrl: "/standard_fonts/",
+          });
+          const sampleDoc = await sampleTask.promise;
+          setPdfDoc(sampleDoc);
+          setTotalPages(sampleDoc.numPages);
+          return;
+        } catch (sampleErr) {
+          console.warn("Backend sample fallback failed, trying static PDF proxy:", sampleErr);
         }
 
-        // Tier 2: Static PDF proxy on frontend (/api/pdf/[filename]?sample=true)
         try {
           const pdfjsLib = await import("pdfjs-dist");
           const fallbackTask = pdfjsLib.getDocument({
@@ -1097,15 +1141,57 @@ export function SecurePdfReader({
           {/* ERROR STATE */}
           {error && (
             <div className="flex flex-col items-center justify-center my-auto gap-3 max-w-sm text-center p-6 rounded-2xl bg-black/20 border border-white/10 backdrop-blur-md">
-              <BookOpen className="w-6 h-6 text-[#C35F3B] mx-auto" />
-              <p className="text-xs opacity-75">{error}</p>
-              <button
-                onClick={() => loadPdf(pdfUrl)}
-                className="px-4 py-2 rounded-xl bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#221D1D] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer mx-auto"
-              >
-                <RefreshCw className="w-3 h-3" />
-                Retry
-              </button>
+              {accessErrorCode === "EXPIRED" || accessErrorCode === "NO_ACCESS" ? (
+                <Lock className="w-6 h-6 text-[#F59E0B] mx-auto" />
+              ) : (
+                <BookOpen className="w-6 h-6 text-[#C35F3B] mx-auto" />
+              )}
+              <p className="text-xs opacity-90 leading-relaxed">{error}</p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {accessErrorCode === "EXPIRED" && onBuy && (
+                  <button
+                    onClick={onBuy}
+                    className="px-4 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#102347] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                  >
+                    <span>Renew Pass</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
+                {(accessErrorCode === "EXPIRED" || accessErrorCode === "NO_ACCESS") && (
+                  <button
+                    disabled={reconciling}
+                    onClick={async () => {
+                      setReconciling(true);
+                      try {
+                        const tok =
+                          typeof window !== "undefined"
+                            ? localStorage.getItem("lawkaksha_student_token") ||
+                              localStorage.getItem("lawkaksha_token") ||
+                              localStorage.getItem("token") ||
+                              ""
+                            : "";
+                        await fetch(`${getApiBaseUrl()}/api/orders/reconcile-my-access`, {
+                          method: "POST",
+                          headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+                        });
+                      } catch {}
+                      setReconciling(false);
+                      loadPdf(pdfUrl);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${reconciling ? "animate-spin" : ""}`} />
+                    <span>{reconciling ? "Syncing..." : "Re-sync My Access"}</span>
+                  </button>
+                )}
+                <button
+                  onClick={() => loadPdf(pdfUrl)}
+                  className="px-4 py-2 rounded-xl bg-[#BFAFE5] hover:bg-[#A08DC9] text-[#221D1D] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Retry
+                </button>
+              </div>
             </div>
           )}
 

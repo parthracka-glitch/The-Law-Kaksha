@@ -144,8 +144,34 @@ async function authorizeContentAccess(user, contentItem, options = {}) {
   const userEmail = (user.email || "").toLowerCase().trim();
   const studentRoll = user.student_id || user.studentRoll;
   const now = new Date();
+  let foundExpiredRecord = false;
 
-  // 7. Check Entitlements (P2/P4 model)
+  // Helper: check whether a Subscription row matches the requested course and is non-expired
+  const isSubscriptionMatchingCourse = (sub) => {
+    const raw = [
+      sub.productId,
+      sub.itemId,
+      sub.item,
+      sub.title,
+      ...(Array.isArray(sub.unlockedItemIds) ? sub.unlockedItemIds : []),
+    ]
+      .filter(Boolean)
+      .map((s) => String(s).toLowerCase());
+    if (raw.length === 0) return true; // Legacy subscription without course metadata
+    return raw.some((s) => {
+      if (s.includes("all-access") || s.includes("combo") || s.includes("master")) return true;
+      return normalizedCourseIds.some((cid) => s === String(cid).toLowerCase() || s.includes(String(cid).toLowerCase()));
+    }) || (
+      cLower.includes("qbank") || cLower.includes("question-bank")
+        ? raw.some((s) => s.includes("qbank") || s.includes("question bank") || s.includes("question-bank"))
+        : cLower.includes("cs") || cLower.includes("cseet")
+        ? raw.some((s) => s.includes("cseet") || s.includes("vol2") || s.includes("communication"))
+        : raw.some((s) => (s.includes("ca") || s.includes("foundation") || s.includes("vol1") || s.includes("business-law") || s.includes("business law")) && !s.includes("qbank") && !s.includes("question bank"))
+    );
+  };
+
+  // 7. Check Entitlements & Subscriptions together so an old expired Entitlement
+  //    never blocks a student who has a valid active Subscription or renewed Entitlement
   if (isConnected()) {
     try {
       const entitlements = await Entitlement.find({
@@ -159,19 +185,18 @@ async function authorizeContentAccess(user, contentItem, options = {}) {
 
       if (entitlements && entitlements.length > 0) {
         const activeEntitlement = entitlements.find(
-          (e) => e.status === "active" && new Date(e.expires_at) > now
+          (e) => e.status === "active" && (!e.expires_at || new Date(e.expires_at) > now)
         );
         if (activeEntitlement) {
           return { allowed: true, entitlement: activeEntitlement };
         }
-        // Found entitlement but it expired
-        return { allowed: false, reason: "EXPIRED" };
+        foundExpiredRecord = true;
       }
     } catch (e) {
       console.warn("[ContentAuth] Error querying Mongo Entitlements:", e.message);
     }
 
-    // Check Subscriptions in MongoDB
+    // Check Subscriptions in MongoDB (respecting expires_at and course match)
     try {
       const subs = await Subscription.find({
         $or: [
@@ -182,53 +207,79 @@ async function authorizeContentAccess(user, contentItem, options = {}) {
       }).lean();
 
       if (subs && subs.length > 0) {
-        const active = subs.find((s) => s.status === "ACTIVE" || s.accessStatus === "Active");
+        const matchingSubs = subs.filter(isSubscriptionMatchingCourse);
+        const active = matchingSubs.find(
+          (s) =>
+            (s.status === "ACTIVE" || s.accessStatus === "Active") &&
+            (!s.expires_at || new Date(s.expires_at) > now)
+        );
         if (active) {
           return { allowed: true, subscription: active };
         }
-        return { allowed: false, reason: "EXPIRED" };
+        if (matchingSubs.length > 0) {
+          foundExpiredRecord = true;
+        }
       }
-    } catch (_) {}
+    } catch (e) {
+      console.warn("[ContentAuth] Error querying Mongo Subscriptions:", e.message);
+    }
   } else {
     // Local JSON Database Check
     const entitlementsTable = Database.table("entitlements");
     const userEntitlements = entitlementsTable.find(
       (e) =>
-        (e.user_id === userId || (userEmail && e.user_email === userEmail) || (studentRoll && e.student_id === studentRoll)) &&
+        (e.user_id === userId || (userEmail && String(e.user_email || "").toLowerCase() === userEmail) || (studentRoll && e.student_id === studentRoll)) &&
         normalizedCourseIds.includes(e.courseId)
     );
 
     if (userEntitlements && userEntitlements.length > 0) {
       const active = userEntitlements.find(
-        (e) => e.status === "active" && new Date(e.expires_at) > now
+        (e) => e.status === "active" && (!e.expires_at || new Date(e.expires_at) > now)
       );
       if (active) {
         return { allowed: true, entitlement: active };
       }
-      return { allowed: false, reason: "EXPIRED" };
+      foundExpiredRecord = true;
     }
 
-    // Check legacy Subscriptions table
+    // Check Subscriptions table (respecting expires_at and course match)
     const subsTable = Database.table("subscriptions");
     const userSubs = subsTable.find(
       (s) =>
-        s.userId === userId || (userEmail && s.email === userEmail) || (studentRoll && s.studentRoll === studentRoll)
+        s.userId === userId || (userEmail && String(s.email || "").toLowerCase() === userEmail) || (studentRoll && s.studentRoll === studentRoll)
     );
 
     if (userSubs && userSubs.length > 0) {
-      const active = userSubs.find((s) => s.status === "ACTIVE" || s.accessStatus === "Active");
+      const matchingSubs = userSubs.filter(isSubscriptionMatchingCourse);
+      const active = matchingSubs.find(
+        (s) =>
+          (s.status === "ACTIVE" || s.accessStatus === "Active") &&
+          (!s.expires_at || new Date(s.expires_at) > now)
+      );
       if (active) {
         return { allowed: true, subscription: active };
       }
-      return { allowed: false, reason: "EXPIRED" };
+      if (matchingSubs.length > 0) {
+        foundExpiredRecord = true;
+      }
     }
   }
 
-  // 8. If unlockedItemIds contains this item ID directly
+  if (foundExpiredRecord) {
+    console.warn(
+      `[ContentAuth] Denied EXPIRED access: user=${userEmail || userId} courseId=${courseId} itemId=${contentItem.id}`
+    );
+    return { allowed: false, reason: "EXPIRED" };
+  }
+
+  // 8. If unlockedItemIds contains this item ID directly (only when no expired entitlement/subscription exists)
   if (user.unlockedItemIds && Array.isArray(user.unlockedItemIds) && user.unlockedItemIds.includes(contentItem.id)) {
     return { allowed: true };
   }
 
+  console.warn(
+    `[ContentAuth] Denied NO_ACCESS: user=${userEmail || userId} courseId=${courseId} itemId=${contentItem.id}`
+  );
   return { allowed: false, reason: "NO_ACCESS" };
 }
 

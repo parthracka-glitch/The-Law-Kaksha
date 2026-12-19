@@ -1122,8 +1122,9 @@ export default function StudentDashboardPage() {
             const mappedCourses = coursesData.courses.map((c: StudentCourse) => {
               const cId = String(c.id || "").toLowerCase();
               const cTitle = String(c.title || "").toLowerCase();
-              const isCa = cId.includes("ca") || cTitle.includes("ca") || cId.includes("foundation") || cTitle.includes("foundation");
-              const isCs = cId.includes("cs") || cTitle.includes("cseet");
+              const isQBank = cId.includes("qbank") || cTitle.includes("question bank");
+              const isCa = !isQBank && (cId.includes("ca") || cTitle.includes("ca") || cId.includes("foundation") || cTitle.includes("foundation"));
+              const isCs = !isQBank && (cId.includes("cs") || cTitle.includes("cseet"));
               const isExpired = Boolean(c.isExpired);
               const forceUnlock = !isExpired && ((isCa && isCaUnlocked) || (isCs && isCsUnlocked));
               return {

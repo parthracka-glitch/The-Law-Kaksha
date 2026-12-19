@@ -66,6 +66,10 @@ export interface HierarchicalCourse {
   price?: number;
   accessDays?: number;
   isEnrolled?: boolean;
+  isExpired?: boolean;
+  expiresAt?: string | null;
+  expiredAt?: string | null;
+  daysRemaining?: number | null;
   acts: HierarchicalAct[];
 }
 
@@ -227,7 +231,10 @@ export function StudentCoursesHierarchyTab({
               const isQBank = cId === "course-ca-qbank" || cId.includes("qbank") || cTitle.includes("question bank");
               const isCa = !isQBank && (cId.includes("ca") || cTitle.includes("ca") || cId.includes("foundation") || cTitle.includes("foundation"));
               const isCs = cId.includes("cs") || cTitle.includes("cseet");
-              const enrolled = isQBank
+              const isExpired = Boolean(c.isExpired);
+              const enrolled = isExpired
+                ? false
+                : isQBank
                 ? Boolean(c.isEnrolled || isQBankPurchased)
                 : Boolean(c.isEnrolled || (isCa && isCaPurchased) || (isCs && isCsPurchased));
               return {

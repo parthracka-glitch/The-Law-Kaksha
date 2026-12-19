@@ -1212,9 +1212,11 @@ router.get("/my-courses", requireAuth, async (req, res) => {
     let studentId = req.user?.student_id ? String(req.user.student_id).trim() : "";
     const isAdmin = req.user?.role === "admin";
 
-    // Query overrides from student dashboard or admin inspection
-    if (req.query.email) email = String(req.query.email).toLowerCase().trim();
-    if (req.query.studentId) studentId = String(req.query.studentId).trim();
+    // Query overrides permitted strictly for admin inspection
+    if (isAdmin) {
+      if (req.query.email) email = String(req.query.email).toLowerCase().trim();
+      if (req.query.studentId) studentId = String(req.query.studentId).trim();
+    }
 
     const activeCourseIds = new Set();
     const activeExpiryMap = new Map();
@@ -1224,7 +1226,9 @@ router.get("/my-courses", requireAuth, async (req, res) => {
       if (!courseKey) return;
       const keys = [courseKey];
       const lower = String(courseKey).toLowerCase();
-      if (lower.includes("ca") || lower.includes("foundation") || lower.includes("vol1")) {
+      if (lower.includes("qbank") || lower.includes("question-bank") || lower.includes("question bank")) {
+        keys.push("course-ca-qbank", "ca-foundation-qbank", "ca-qbank", "sub-ca-qbank");
+      } else if (lower.includes("ca") || lower.includes("foundation") || lower.includes("vol1")) {
         keys.push("ca-foundation", "course-ca-foundation", "ca-foundation-paper-2", "course-ca-foundation-sub", "ca-foundation-business-laws");
       }
       if (lower.includes("cseet") || lower.includes("vol2")) {
@@ -1298,14 +1302,21 @@ router.get("/my-courses", requireAuth, async (req, res) => {
         if (Array.isArray(studentUser.unlockedItemIds)) {
           studentUser.unlockedItemIds.forEach((id) => {
             const lower = String(id).toLowerCase();
-            if (lower.includes("ca") || lower.includes("foundation") || lower.includes("vol1")) {
+            if (lower.includes("qbank") || lower.includes("question-bank") || lower.includes("question bank")) {
+              if (!expiredExpiryMap.has("course-ca-qbank")) {
+                activeCourseIds.add("course-ca-qbank");
+                activeCourseIds.add("ca-foundation-qbank");
+                activeCourseIds.add("ca-qbank");
+                activeCourseIds.add("sub-ca-qbank");
+              }
+            } else if ((lower.includes("ca") || lower.includes("foundation") || lower.includes("vol1")) && !expiredExpiryMap.has("ca-foundation-paper-2") && !expiredExpiryMap.has("course-ca-foundation")) {
               activeCourseIds.add("ca-foundation");
               activeCourseIds.add("course-ca-foundation");
               activeCourseIds.add("ca-foundation-paper-2");
               activeCourseIds.add("course-ca-foundation-sub");
               activeCourseIds.add("ca-foundation-business-laws");
             }
-            if (lower.includes("cseet") || lower.includes("vol2")) {
+            if ((lower.includes("cseet") || lower.includes("vol2")) && !expiredExpiryMap.has("cseet-business-communication") && !expiredExpiryMap.has("course-cseet")) {
               activeCourseIds.add("cseet-business-communication");
               activeCourseIds.add("course-cseet");
               activeCourseIds.add("cseet");
@@ -1316,14 +1327,18 @@ router.get("/my-courses", requireAuth, async (req, res) => {
         if (Array.isArray(studentUser.enrolled_books)) {
           studentUser.enrolled_books.forEach((book) => {
             const lower = String(book).toLowerCase();
-            if (lower.includes("ca") || lower.includes("foundation") || lower.includes("business laws")) {
+            if (lower.includes("qbank") || lower.includes("question-bank") || lower.includes("question bank")) {
+              if (!expiredExpiryMap.has("course-ca-qbank")) {
+                activeCourseIds.add("course-ca-qbank");
+              }
+            } else if ((lower.includes("ca") || lower.includes("foundation") || lower.includes("business laws")) && !expiredExpiryMap.has("ca-foundation-paper-2") && !expiredExpiryMap.has("course-ca-foundation")) {
               activeCourseIds.add("ca-foundation");
               activeCourseIds.add("course-ca-foundation");
               activeCourseIds.add("ca-foundation-paper-2");
               activeCourseIds.add("course-ca-foundation-sub");
               activeCourseIds.add("ca-foundation-business-laws");
             }
-            if (lower.includes("cseet")) {
+            if (lower.includes("cseet") && !expiredExpiryMap.has("cseet-business-communication") && !expiredExpiryMap.has("course-cseet")) {
               activeCourseIds.add("cseet-business-communication");
               activeCourseIds.add("course-cseet");
               activeCourseIds.add("cseet");
@@ -1482,15 +1497,27 @@ router.get("/my-courses", requireAuth, async (req, res) => {
 
           // Deduplicate acts by normalized title, merging units and preferring live status
           const dedupedActs = deduplicateAndSortActs(acts);
+          const matchingExpiryKey = courseVariants.find((v) => activeExpiryMap.has(v)) || (isQBankCourse ? "course-ca-qbank" : isCsCourse ? "cseet-business-communication" : "ca-foundation-paper-2");
+          const matchingExpiredKey = courseVariants.find((v) => expiredExpiryMap.has(v)) || (isQBankCourse ? "course-ca-qbank" : isCsCourse ? "cseet-business-communication" : "ca-foundation-paper-2");
+          const activeExpiresAt = isEnrolled ? (activeExpiryMap.get(matchingExpiryKey) || null) : null;
+          const expiredAt = !isEnrolled ? (expiredExpiryMap.get(matchingExpiredKey) || null) : null;
+          const isExpired = Boolean(!isEnrolled && expiredAt);
+          const daysRemaining = activeExpiresAt
+            ? Math.max(0, Math.ceil((new Date(activeExpiresAt).getTime() - Date.now()) / 86400000))
+            : null;
 
           return {
             id: course.id,
             title: course.title,
             description: course.description,
             price: course.price,
-            accessDays: course.accessDays,
+            accessDays: course.accessDays || 30,
             isEnrolled,
-            acts: dedupedActs,
+            isExpired,
+            expiresAt: activeExpiresAt || expiredAt,
+            expiredAt,
+            daysRemaining,
+            acts: isExpired ? [] : dedupedActs,
           };
         })
         .sort((a, b) => {

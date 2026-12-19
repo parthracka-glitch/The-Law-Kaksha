@@ -439,6 +439,7 @@ async function handleVerifyPayment(req, res) {
         role: student.role || "student",
         student_id: studentId,
         deviceId: deviceId,
+        tokenVersion: student.tokenVersion || 1,
       },
       JWT_SECRET,
       { expiresIn: "30d" }
