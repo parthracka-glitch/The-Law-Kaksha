@@ -476,27 +476,136 @@ router.get("/admin/students", async (req, res) => {
       let students = await User.find({ role: "student" }).sort({ updatedAt: -1, createdAt: -1 }).select("-password_hash").lean();
 
       try {
-        const subs = await Subscription.find().sort({ createdAt: -1 }).lean();
+        const [subs, ents, paidOrders] = await Promise.all([
+          Subscription.find().sort({ updatedAt: -1, createdAt: -1 }).lean(),
+          Entitlement.find().sort({ expires_at: -1 }).lean(),
+          Order.find({ status: { $in: ["COMPLETED", "paid"] } }).sort({ createdAt: -1 }).lean(),
+        ]);
+
         const subsByEmail = new Map();
         for (const s of subs) {
-          if (s.email && !subsByEmail.has(s.email.toLowerCase())) {
-            subsByEmail.set(s.email.toLowerCase(), s);
+          const k = String(s.email || "").toLowerCase().trim();
+          if (k && !subsByEmail.has(k)) {
+            subsByEmail.set(k, s);
           }
         }
 
+        const entsByEmail = new Map();
+        for (const e of ents) {
+          const k = String(e.user_email || "").toLowerCase().trim();
+          if (!k) continue;
+          if (!entsByEmail.has(k)) entsByEmail.set(k, []);
+          entsByEmail.get(k).push(e);
+        }
+
+        const ordersByEmail = new Map();
+        for (const o of paidOrders) {
+          const k = String(o.userEmail || o.personal_details?.email || "").toLowerCase().trim();
+          if (!k) continue;
+          if (!ordersByEmail.has(k)) ordersByEmail.set(k, []);
+          ordersByEmail.get(k).push(o);
+        }
+
+        const nowMs = Date.now();
         students = students.map((std) => {
-          const sub = subsByEmail.get((std.email || "").toLowerCase());
+          const emailKey = String(std.email || "").toLowerCase().trim();
+          const sub = emailKey ? subsByEmail.get(emailKey) : null;
+          const stdEnts = (emailKey && entsByEmail.get(emailKey)) || [];
+          const stdOrders = (emailKey && ordersByEmail.get(emailKey)) || [];
+
           const enrolled =
             Array.isArray(std.enrolled_books) && std.enrolled_books.length > 0
               ? std.enrolled_books
               : sub && sub.item
               ? [sub.item]
               : [];
+
+          // Determine latest expiry & active/expired status from Entitlements + Subscription
+          const activeEnts = stdEnts.filter(
+            (e) => e.status === "active" && e.expires_at && new Date(e.expires_at).getTime() > nowMs
+          );
+          const subExpiryDate = sub?.expires_at ? new Date(sub.expires_at) : null;
+          const subIsActive = Boolean(
+            sub && sub.accessStatus === "Active" && (!subExpiryDate || subExpiryDate.getTime() > nowMs)
+          );
+
+          const hasAnyPurchase = Boolean(
+            enrolled.length > 0 ||
+              (std.unlockedItemIds && std.unlockedItemIds.length > 0) ||
+              sub ||
+              stdEnts.length > 0 ||
+              stdOrders.length > 0
+          );
+
+          let latestExpiryIso = null;
+          if (activeEnts.length > 0) {
+            latestExpiryIso = new Date(
+              Math.max(...activeEnts.map((e) => new Date(e.expires_at).getTime()))
+            ).toISOString();
+          } else if (subExpiryDate && !Number.isNaN(subExpiryDate.getTime())) {
+            latestExpiryIso = subExpiryDate.toISOString();
+          } else if (stdEnts.length > 0 && stdEnts[0].expires_at) {
+            latestExpiryIso = new Date(stdEnts[0].expires_at).toISOString();
+          }
+
+          let courseAccessStatus = "none";
+          let daysRemaining = null;
+          let courseExpiryDate = sub?.expiryDate || "";
+          if (hasAnyPurchase) {
+            if (activeEnts.length > 0 || subIsActive) {
+              courseAccessStatus = "active";
+            } else if (stdEnts.length > 0 || sub) {
+              courseAccessStatus = "expired";
+            } else {
+              courseAccessStatus = "active";
+            }
+          }
+          if (latestExpiryIso) {
+            const expMs = new Date(latestExpiryIso).getTime();
+            if (!Number.isNaN(expMs)) {
+              const diff = expMs - nowMs;
+              daysRemaining = diff <= 0 ? 0 : Math.ceil(diff / 86400000);
+              courseExpiryDate = new Date(expMs).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              });
+              if (diff <= 0 && sub?.accessStatus !== "Revoked") {
+                courseAccessStatus = "expired";
+              }
+            }
+          }
+
+          const orderRenewals = stdOrders.filter((o) => Boolean(o.is_renewal)).length;
+          const maxOrderRenewalCount = stdOrders.reduce(
+            (mx, o) => Math.max(mx, Number(o.renewal_count || 0)),
+            0
+          );
+          const inferredRenewalCount = Math.max(
+            Number(sub?.renewal_count || 0),
+            maxOrderRenewalCount,
+            orderRenewals,
+            stdOrders.length > 1 ? stdOrders.length - 1 : 0,
+            stdEnts.length > 1 ? stdEnts.length - 1 : 0
+          );
+          const hasRenewed = Boolean(
+            sub?.is_renewal ||
+              stdOrders.some((o) => Boolean(o.is_renewal)) ||
+              inferredRenewalCount > 0
+          );
+
           return {
             ...std,
             enrolled_books: enrolled,
             latest_purchase_date: sub?.date || (sub?.createdAt ? new Date(sub.createdAt).toLocaleDateString("en-IN") : undefined),
-            has_active_purchase: Boolean(enrolled.length > 0 || (std.unlockedItemIds && std.unlockedItemIds.length > 0) || sub),
+            has_active_purchase: hasAnyPurchase,
+            course_access_status: courseAccessStatus,
+            expires_at: latestExpiryIso,
+            course_expiry_date: courseExpiryDate || undefined,
+            days_remaining: daysRemaining,
+            has_renewed: hasRenewed,
+            renewal_count: inferredRenewalCount,
+            last_renewed_at: sub?.last_renewed_at || undefined,
           };
         });
 

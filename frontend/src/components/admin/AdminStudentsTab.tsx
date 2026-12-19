@@ -53,6 +53,13 @@ export interface StudentRecordItem {
   joined_date: string;
   has_active_purchase?: boolean;
   latest_purchase_date?: string;
+  course_access_status?: "active" | "expired" | "none";
+  expires_at?: string | null;
+  course_expiry_date?: string;
+  days_remaining?: number | null;
+  has_renewed?: boolean;
+  renewal_count?: number;
+  last_renewed_at?: string;
   updatedAt?: string;
   createdAt?: string;
   created_at?: string;
@@ -74,8 +81,12 @@ export interface StudentSubscriptionItem {
   date: string;
   paymentMode: string;
   accessStatus: "Active" | "Pending" | "Revoked" | "Expired";
+  expires_at?: string;
   expiryDate?: string;
   daysRemaining?: number;
+  is_renewal?: boolean;
+  renewal_count?: number;
+  last_renewed_at?: string;
 }
 
 export interface AdminStudentsTabProps {
@@ -98,6 +109,7 @@ export interface AdminStudentsTabProps {
 
 type SortOption = "priority" | "newest" | "oldest";
 type AccountFilter = "all" | "active" | "inactive";
+type PassFilter = "all" | "active_pass" | "expired" | "renewed" | "not_renewed";
 
 const PAGE_SIZE = 10;
 
@@ -157,6 +169,7 @@ export function AdminStudentsTab({
   onNavigateTab,
 }: AdminStudentsTabProps) {
   const [accountFilter, setAccountFilter] = useState<AccountFilter>("all");
+  const [passFilter, setPassFilter] = useState<PassFilter>("all");
   const [sortBy, setSortBy] = useState<SortOption>("priority");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -172,14 +185,114 @@ export function AdminStudentsTab({
     [selectedStudentId, students]
   );
 
-  // Real statistics
+  // Compute authoritative course pass, expiry, and renewal metadata for a student
+  const getStudentPassInfo = (std: StudentRecordItem) => {
+    const email = std.email?.toLowerCase() || "";
+    const matchingSub = email
+      ? subscriptions.find((s) => s.email?.toLowerCase() === email)
+      : undefined;
+    const stdOrders = email
+      ? orders.filter((o) => {
+          const ordEmail = (o.personal_details?.email || o.user_email || "").toLowerCase();
+          return ordEmail === email && (o.status === "paid" || o.status === "COMPLETED");
+        })
+      : [];
+
+    const courses =
+      std.enrolled_books && std.enrolled_books.length > 0
+        ? std.enrolled_books
+        : matchingSub?.item
+        ? [matchingSub.item]
+        : std.unlockedItemIds && std.unlockedItemIds.length > 0
+        ? ["CA Foundation Paper 2: Business Laws"]
+        : [];
+
+    const hasCourse = Boolean(
+      courses.length > 0 || matchingSub || stdOrders.length > 0 || std.course_access_status === "expired" || std.course_access_status === "active"
+    );
+
+    const rawExpiry = std.expires_at || matchingSub?.expires_at || null;
+    let expiryLabel = std.course_expiry_date || matchingSub?.expiryDate || "";
+    let daysRemaining: number | null =
+      typeof std.days_remaining === "number"
+        ? std.days_remaining
+        : typeof matchingSub?.daysRemaining === "number"
+        ? matchingSub.daysRemaining
+        : null;
+
+    let passStatus: "active" | "expiring" | "expired" | "none" = "none";
+    if (hasCourse) {
+      if (std.course_access_status === "expired" || matchingSub?.accessStatus === "Expired") {
+        passStatus = "expired";
+      } else if (rawExpiry) {
+        const expMs = Date.parse(String(rawExpiry));
+        if (!Number.isNaN(expMs)) {
+          const diff = expMs - Date.now();
+          daysRemaining = diff <= 0 ? 0 : Math.ceil(diff / 86400000);
+          expiryLabel =
+            expiryLabel ||
+            new Date(expMs).toLocaleDateString("en-IN", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            });
+          passStatus = diff <= 0 ? "expired" : daysRemaining <= 5 ? "expiring" : "active";
+        } else {
+          passStatus = "active";
+        }
+      } else {
+        passStatus = matchingSub?.accessStatus === "Revoked" ? "expired" : "active";
+      }
+    }
+
+    const renewalCount = Math.max(
+      Number(std.renewal_count || 0),
+      Number(matchingSub?.renewal_count || 0),
+      stdOrders.filter((o) => Boolean((o as { is_renewal?: boolean }).is_renewal)).length,
+      stdOrders.length > 1 ? stdOrders.length - 1 : 0
+    );
+    const hasRenewed = Boolean(
+      std.has_renewed ||
+        matchingSub?.is_renewal ||
+        renewalCount > 0 ||
+        stdOrders.some((o) => Boolean((o as { is_renewal?: boolean }).is_renewal))
+    );
+    const isNotRenewed = passStatus === "expired" && !hasRenewed;
+
+    return {
+      courses,
+      matchingSub,
+      passStatus,
+      expiryLabel,
+      daysRemaining,
+      hasRenewed,
+      renewalCount,
+      isNotRenewed,
+    };
+  };
+
+  // Real statistics (including expired / renewed / not-renewed pass counts)
   const stats = useMemo(() => {
     const total = students.length;
     const activeAccounts = students.filter((s) => s.is_active !== false).length;
     const activeAccess = students.filter((s) => Boolean(s.drm_access)).length;
     const restrictedAccess = students.filter((s) => !s.drm_access).length;
-    return { total, activeAccounts, activeAccess, restrictedAccess };
-  }, [students]);
+
+    let activePass = 0;
+    let expiredPass = 0;
+    let renewedCount = 0;
+    let notRenewedCount = 0;
+    for (const std of students) {
+      const info = getStudentPassInfo(std);
+      if (info.passStatus === "active" || info.passStatus === "expiring") activePass++;
+      if (info.passStatus === "expired") expiredPass++;
+      if (info.hasRenewed) renewedCount++;
+      if (info.isNotRenewed) notRenewedCount++;
+    }
+
+    return { total, activeAccounts, activeAccess, restrictedAccess, activePass, expiredPass, renewedCount, notRenewedCount };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [students, subscriptions, orders]);
 
   // Filtering & sorting
   const filteredStudents = useMemo(() => {
@@ -204,7 +317,15 @@ export function AdminStudentsTab({
         (accessFilter === "active" && Boolean(std.drm_access)) ||
         (accessFilter === "blocked" && !std.drm_access);
 
-      return matchesSearch && matchesAccount && matchesAccess;
+      const passInfo = getStudentPassInfo(std);
+      const matchesPass =
+        passFilter === "all" ||
+        (passFilter === "active_pass" && (passInfo.passStatus === "active" || passInfo.passStatus === "expiring")) ||
+        (passFilter === "expired" && passInfo.passStatus === "expired") ||
+        (passFilter === "renewed" && passInfo.hasRenewed) ||
+        (passFilter === "not_renewed" && passInfo.isNotRenewed);
+
+      return matchesSearch && matchesAccount && matchesAccess && matchesPass;
     });
 
     return [...filtered].sort((a, b) => {
@@ -244,13 +365,14 @@ export function AdminStudentsTab({
       );
       return timeB - timeA;
     });
-  }, [students, subscriptions, searchQuery, accountFilter, accessFilter, sortBy]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [students, subscriptions, orders, searchQuery, accountFilter, accessFilter, passFilter, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredStudents.length / PAGE_SIZE));
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, accountFilter, accessFilter, sortBy]);
+  }, [searchQuery, accountFilter, accessFilter, passFilter, sortBy]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -454,6 +576,35 @@ export function AdminStudentsTab({
             </div>
           </div>
         </div>
+
+        {/* Course Expiry & Renewal Quick Filters */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[var(--lk-admin-border)]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--lk-admin-text-secondary)] mr-1">
+            Course &amp; Renewal:
+          </span>
+          {(
+            [
+              { id: "all", label: `All Passes (${stats.total})`, activeClass: "bg-white text-[var(--lk-admin-text)] border-[var(--lk-admin-border)] shadow-2xs" },
+              { id: "active_pass", label: `Active Pass (${stats.activePass})`, activeClass: "bg-[var(--lk-admin-soft-green)] text-[#157347] border-[#BDEBD1]" },
+              { id: "expired", label: `Expired (${stats.expiredPass})`, activeClass: "bg-rose-50 text-rose-700 border-rose-200" },
+              { id: "renewed", label: `Renewed (${stats.renewedCount})`, activeClass: "bg-[var(--lk-admin-lavender)] text-[#5B3CE0] border-[#DDD6FE]" },
+              { id: "not_renewed", label: `Not Renewed (${stats.notRenewedCount})`, activeClass: "bg-[var(--lk-admin-soft-yellow)] text-[#996515] border-[#F4DFB0]" },
+            ] as const
+          ).map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setPassFilter(pill.id)}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                passFilter === pill.id
+                  ? pill.activeClass
+                  : "bg-[var(--lk-admin-bg)] text-[var(--lk-admin-text-secondary)] border-transparent hover:border-[var(--lk-admin-border)] hover:text-[var(--lk-admin-text)]"
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
       </AdminCard>
 
       {/* 4. STUDENT DIRECTORY TABLE + MOBILE CARDS */}
@@ -468,7 +619,7 @@ export function AdminStudentsTab({
                 : "No students match the selected filters."
             }
             action={
-              (searchQuery || accessFilter !== "all" || accountFilter !== "all") && (
+              (searchQuery || accessFilter !== "all" || accountFilter !== "all" || passFilter !== "all") && (
                 <AdminButton
                   variant="secondary"
                   size="sm"
@@ -476,6 +627,7 @@ export function AdminStudentsTab({
                     onSearchChange("");
                     onAccessFilterChange("all");
                     setAccountFilter("all");
+                    setPassFilter("all");
                   }}
                 >
                   Clear Filters
@@ -501,7 +653,7 @@ export function AdminStudentsTab({
                 </thead>
                 <tbody className="divide-y divide-[var(--lk-admin-border)]/70 text-xs">
                   {paginatedStudents.map((std) => {
-                    const { courses, matchingSub } = getStudentCourses(std);
+                    const { courses, passStatus, expiryLabel, daysRemaining, hasRenewed, renewalCount, isNotRenewed } = getStudentPassInfo(std);
                     const isAccountActive = std.is_active !== false;
 
                     return (
@@ -567,7 +719,7 @@ export function AdminStudentsTab({
 
                         {/* Courses / Access */}
                         <td className="py-3.5 px-4">
-                          <div className="flex flex-wrap items-center gap-1.5 max-w-[240px]">
+                          <div className="flex flex-wrap items-center gap-1.5 max-w-[260px]">
                             {courses.length > 0 ? (
                               <>
                                 {courses.slice(0, 2).map((course, idx) => (
@@ -584,10 +736,47 @@ export function AdminStudentsTab({
                                     +{courses.length - 2} more
                                   </span>
                                 )}
-                                {matchingSub && (
-                                  <AdminBadge variant="success" dot>
-                                    {matchingSub.accessStatus}
-                                  </AdminBadge>
+                                <div className="flex flex-wrap items-center gap-1 w-full pt-0.5">
+                                  {passStatus === "expired" && (
+                                    <AdminBadge variant="danger" dot>
+                                      Expired
+                                    </AdminBadge>
+                                  )}
+                                  {passStatus === "expiring" && (
+                                    <AdminBadge variant="warning" dot>
+                                      Expiring ({daysRemaining}d)
+                                    </AdminBadge>
+                                  )}
+                                  {passStatus === "active" && (
+                                    <AdminBadge variant="success" dot>
+                                      Active
+                                    </AdminBadge>
+                                  )}
+                                  {hasRenewed && (
+                                    <AdminBadge variant="lavender">
+                                      Renewed{renewalCount > 1 ? ` (#${renewalCount})` : ""}
+                                    </AdminBadge>
+                                  )}
+                                  {isNotRenewed && (
+                                    <AdminBadge variant="warning">
+                                      Not Renewed
+                                    </AdminBadge>
+                                  )}
+                                </div>
+                                {expiryLabel && (
+                                  <p
+                                    className={`text-[10.5px] font-medium w-full ${
+                                      passStatus === "expired"
+                                        ? "text-rose-600"
+                                        : passStatus === "expiring"
+                                        ? "text-amber-700"
+                                        : "text-[var(--lk-admin-text-secondary)]"
+                                    }`}
+                                  >
+                                    {passStatus === "expired"
+                                      ? `Expired on ${expiryLabel}`
+                                      : `Exp: ${expiryLabel}${typeof daysRemaining === "number" ? ` (${daysRemaining}d left)` : ""}`}
+                                  </p>
                                 )}
                               </>
                             ) : (
@@ -679,7 +868,7 @@ export function AdminStudentsTab({
             {/* Mobile Card List */}
             <div className="md:hidden divide-y divide-[var(--lk-admin-border)]">
               {paginatedStudents.map((std) => {
-                const { courses } = getStudentCourses(std);
+                const { courses, passStatus, expiryLabel, daysRemaining, hasRenewed, renewalCount, isNotRenewed } = getStudentPassInfo(std);
                 return (
                   <div key={std.id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
@@ -721,6 +910,33 @@ export function AdminStudentsTab({
                       <p className="text-[11px] text-[var(--lk-admin-text)] font-medium">
                         {courses.length > 0 ? courses.join(", ") : "Standard Pass"}
                       </p>
+                      {courses.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          {passStatus === "expired" && (
+                            <AdminBadge variant="danger" dot>
+                              Expired{expiryLabel ? ` • ${expiryLabel}` : ""}
+                            </AdminBadge>
+                          )}
+                          {passStatus === "expiring" && (
+                            <AdminBadge variant="warning" dot>
+                              Expiring ({daysRemaining}d)
+                            </AdminBadge>
+                          )}
+                          {passStatus === "active" && (
+                            <AdminBadge variant="success" dot>
+                              Active{expiryLabel ? ` • Exp ${expiryLabel}` : ""}
+                            </AdminBadge>
+                          )}
+                          {hasRenewed && (
+                            <AdminBadge variant="lavender">
+                              Renewed{renewalCount > 1 ? ` (#${renewalCount})` : ""}
+                            </AdminBadge>
+                          )}
+                          {isNotRenewed && (
+                            <AdminBadge variant="warning">Not Renewed</AdminBadge>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-end gap-1.5 pt-1">
@@ -995,18 +1211,27 @@ export function AdminStudentsTab({
                           </p>
                         </div>
                       </div>
-                      <AdminBadge
-                        variant={
-                          sub.accessStatus === "Active"
-                            ? "success"
-                            : sub.accessStatus === "Pending"
-                            ? "warning"
-                            : "danger"
-                        }
-                        dot
-                      >
-                        {sub.accessStatus}
-                      </AdminBadge>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <AdminBadge
+                          variant={
+                            sub.accessStatus === "Active"
+                              ? "success"
+                              : sub.accessStatus === "Pending"
+                              ? "warning"
+                              : "danger"
+                          }
+                          dot
+                        >
+                          {sub.accessStatus}
+                        </AdminBadge>
+                        {sub.is_renewal ? (
+                          <AdminBadge variant="lavender">
+                            Renewed{sub.renewal_count && sub.renewal_count > 1 ? ` (#${sub.renewal_count})` : ""}
+                          </AdminBadge>
+                        ) : sub.accessStatus === "Expired" ? (
+                          <AdminBadge variant="warning">Not Renewed</AdminBadge>
+                        ) : null}
+                      </div>
                     </div>
                   ))}
                   {selectedStudentOrders.map((ord) => (
