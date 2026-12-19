@@ -491,13 +491,40 @@ async function grantEntitlement(orderIdOrRecord, options = {}) {
           { id: order.id },
           {
             $set: {
+              id: order.id,
+              order_no: order.order_no || order.id,
+              orderId: order.id,
+              user_id: student.id,
+              userEmail: student.email,
+              studentId: studentRoll,
+              personal_details: {
+                name: student.name || name,
+                email: student.email || email,
+                phone: student.phone || phone || "",
+              },
+              items: (order.items && order.items.length > 0
+                ? order.items
+                : [{ id: primaryCourseId, title: primaryCourseId, price: paymentAmount }]
+              ).map((it) => ({
+                item_type: it.item_type === "subscription" || it.item_type === "extra_course" || it.item_type === "product" ? it.item_type : "course",
+                item_id: String(it.item_id || it.id || primaryCourseId),
+                title: String(it.title || ""),
+                price_at_purchase: Number(it.price_at_purchase ?? it.price ?? paymentAmount),
+              })),
+              subtotal: Number(order.subtotal ?? paymentAmount),
+              discount: Number(order.discount_amount ?? order.discount ?? 0),
+              total: paymentAmount,
+              amount: paymentAmount,
+              currency: "INR",
               status: "COMPLETED",
               payment_id: paymentId,
+              gateway_order_id: order.gateway_order_id || gatewayOrderId || "",
               is_renewal: isRenewal,
               renewal_count: renewalCount,
               expires_at: expiresAt,
             },
-          }
+          },
+          { upsert: true, new: true }
         ),
         Payment.findOneAndUpdate(
           { order_id: order.id },

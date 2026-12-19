@@ -321,6 +321,46 @@ async function handleCreateOrder(req, res) {
       payment_method: "ONLINE",
     });
 
+    if (isConnected()) {
+      try {
+        const Order = require("../models/Order");
+        const cleanEmail = email.toLowerCase().trim();
+        await Order.findOneAndUpdate(
+          { id: orderId },
+          {
+            $set: {
+              id: orderId,
+              order_no: orderId,
+              orderId: orderId,
+              user_id: req.user?.id || cleanEmail,
+              userEmail: cleanEmail,
+              personal_details: {
+                name: name || "Enrolled Student",
+                email: cleanEmail,
+                phone: phone || "",
+              },
+              items: validatedItems.map((it) => ({
+                item_type: "course",
+                item_id: String(it.id || it.item_id || "course-law-codex"),
+                title: String(it.title || ""),
+                price_at_purchase: Number(it.price ?? it.price_at_purchase ?? finalAmount),
+              })),
+              subtotal: Number(subtotal) || finalAmount,
+              discount: Number(discountAmount) || 0,
+              total: Number(finalAmount) || 0,
+              amount: Number(finalAmount) || 0,
+              currency: "INR",
+              status: "PENDING",
+              gateway_order_id: razorpayOrderId || "",
+            },
+          },
+          { upsert: true, new: true }
+        );
+      } catch (mongoOrderErr) {
+        console.warn("[Orders] MongoDB order create sync warning:", mongoOrderErr.message);
+      }
+    }
+
     const responseData = {
       order_id: razorpayOrderId,
       orderId: newOrder.id,
